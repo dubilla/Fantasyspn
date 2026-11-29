@@ -17,6 +17,12 @@ Bound how far a run goes before it checks in. Capable models will happily run a 
 
 Both rules above assume a human is in the loop. When running non-interactively — a headless/`-p` run, a cron job, or any context with no one to consult — they don't apply: spawn whatever subagents the task needs and run to completion, since stopping to "ask" or "check in" just deadlocks against a human who isn't there.
 
+# Commands I have to run
+Interactive commands (password prompts, Rails/DB consoles, `gcloud auth login`-style logins) can't run from an agent session. Hand me the exact command to run in my own terminal and wait for the result instead of trying.
+
+# Copy
+Once a project has an established voice, write user-facing copy yourself in that voice and let me edit it. Don't ask me for wording.
+
 # Dev Setup
 
 ## Dev logs
@@ -42,6 +48,7 @@ The `tee` must sit on the outermost command so all wrapper + child output is cap
 # Code & Commit Standards
 - Only commit working code: typecheck, lint, and tests must pass first.
 - Commit messages are one line, no body. Never add AI co-author trailers.
+- Expect PRs to be rebase-merged: each commit lands on the default branch as-is. Fold fixup and review-response commits into the commit they fix before the PR merges.
 - Commit messages and PR titles/descriptions describe the current state only, as though nothing else will ever change. Never write "temporarily", "for now", "until X", "ahead of the next PR", or a follow-ups section. Plans go in the chat, not in git history.
 - Don't write comments explaining code changes; git holds that history.
 - Internal services: if/else. External services: try/catch.
@@ -50,6 +57,12 @@ The `tee` must sit on the outermost command so all wrapper + child output is cap
 - Tests never hardcode IDs; assume auto-increment is non-sequential.
 - NEVER run or recommend `vercel env pull .env.local` (it overwrites local env). Pull to `.env.production` or back up first.
 - New projects: Drizzle for simple apps, Prisma for complex data models. Otherwise use what the project uses.
+
+## Shipping a slice
+- Work on a branch, never the default branch. Name it `feature/`, `fix/` or `chore/` plus a short kebab-case slug (`feature/landing-page`, `fix/quiet-token-refresh`, `chore/bump-rails`).
+- Commit whenever a step works: typecheck, lint and tests pass. A slice can take one commit or many; each commit stands on its own, since PRs are rebase-merged.
+- When the slice is complete (the user can see and use the change end to end, and reviewer findings are addressed), push and open a PR without asking. Never merge it.
+- A branch that doesn't yet deliver a full slice gets commits but no PR. Report where it stands and what's left.
 
 # Routing
 Next.js idioms first; where Next is unopinionated, Rails naming. API: HTTP verbs in `route.js` on `/api/resources[/id]`. Pages: `/resources`, `/resources/new`, `/resources/[id]`, `/resources/[id]/edit`. No `/update`, `/create`, `/view`, `/delete` segments.
