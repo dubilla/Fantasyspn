@@ -1,10 +1,10 @@
 <ul class="nav nav-pills">
-  <li class="<%= "active" if params[:season_id].blank? %>">
-    <%= link_to "All seasons", trestle.posts_admin_index_path %>
+  <li class="nav-item">
+    <%= link_to "All seasons", trestle.posts_admin_index_path, class: ["nav-link", ("active" if params[:season_id].blank?)] %>
   </li>
   <% Season.newest_first.each do |season| %>
-    <li class="<%= "active" if params[:season_id] == season.id.to_s %>">
-      <%= link_to season.name, trestle.posts_admin_index_path(season_id: season.id) %>
+    <li class="nav-item">
+      <%= link_to season.name, trestle.posts_admin_index_path(season_id: season.id), class: ["nav-link", ("active" if params[:season_id] == season.id.to_s)] %>
     </li>
   <% end %>
 </ul>

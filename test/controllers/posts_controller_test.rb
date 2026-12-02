@@ -27,6 +27,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".season-empty", "No posts yet."
   end
 
+  test "show resizes the header image to fit the page" do
+    post = posts(:published)
+    post.header_image.attach(io: file_fixture("header.png").open, filename: "header.png", content_type: "image/png")
+
+    get post_path(post)
+    get css_select("img.post-header-image").first["src"]
+    follow_redirect! while response.redirect?
+
+    assert_response :success
+    assert_equal [750, 450], MiniMagick::Image.read(response.body).dimensions
+  end
+
   test "show renders the post's markdown and its season" do
     get post_path(posts(:sent))
 

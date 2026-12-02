@@ -16,7 +16,7 @@ class AdminTest < ActionDispatch::IntegrationTest
   end
 
   test "wrong password is rejected" do
-    post "/admin/login", params: { email: "commish@example.com", password: "nope" }
+    post "/admin/login", params: { user: { email: "commish@example.com", password: "nope" } }
     get "/admin/posts"
 
     assert_redirected_to "/admin/login"
@@ -29,7 +29,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Champion Crowned"
     assert_not_includes response.body, "Trade Deadline Recap"
-    assert_select "ul.nav-pills li.active a", "2024–25"
+    assert_select "ul.nav-pills a.nav-link.active", "2024–25"
   end
 
   test "sorting keeps the season filter" do
@@ -67,7 +67,7 @@ class AdminTest < ActionDispatch::IntegrationTest
   private
 
   def sign_in
-    post "/admin/login", params: { email: "commish@example.com", password: "password" }
+    post "/admin/login", params: { user: { email: "commish@example.com", password: "password" } }
     follow_redirect!
   end
 end

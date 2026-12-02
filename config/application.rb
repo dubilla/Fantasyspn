@@ -8,12 +8,13 @@ Bundler.require(*Rails.groups)
 
 module Fantasyspn
   class Application < Rails::Application
-    # Initialize configuration defaults for Rails 6.0.
-    config.load_defaults 6.0
+    # Initialize configuration defaults for Rails 6.1.
+    config.load_defaults 6.1
 
     config.time_zone = "Eastern Time (US & Canada)"
 
     config.active_job.queue_adapter = :async
+    config.active_storage.variant_processor = :mini_magick
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers
