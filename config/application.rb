@@ -13,7 +13,7 @@ module Fantasyspn
 
     config.time_zone = "Eastern Time (US & Canada)"
 
-    config.active_job.queue_adapter = :sidekiq
+    config.active_job.queue_adapter = :async
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers

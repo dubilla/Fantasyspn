@@ -1,6 +1,4 @@
-desc "This task is called by the Heroku scheduler add-on"
-task :send_posts => :environment do
-  puts "Sending posts..."
-  SendPostsJob.new.perform
-  puts "done."
+desc "Email newly published posts to owners (a Fly scheduled machine runs this hourly)"
+task send_posts: :environment do
+  SendPostsJob.perform_now
 end

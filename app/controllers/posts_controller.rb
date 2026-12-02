@@ -6,6 +6,6 @@ class PostsController < ApplicationController
   end
 
   def show
-    @post = Post.find(params[:id]).decorate
+    @post = Post.published.find(params[:id]).decorate
   end
 end

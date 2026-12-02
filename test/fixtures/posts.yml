@@ -9,7 +9,7 @@ published:
   title: Trade Deadline Recap
   season: this_season
   content: Three trades went through.
-  published_at: <%= 1.day.ago.to_s(:db) %>
+  published_at: <%= 2.hours.ago.to_s(:db) %>
 
 draft:
   title: Half-written draft
@@ -23,3 +23,9 @@ last_season_finale:
   content: Team Charlie takes the title.
   published_at: <%= 8.months.ago.to_s(:db) %>
   sent_at: <%= 8.months.ago.to_s(:db) %>
+
+scheduled:
+  title: Playoff Preview
+  season: this_season
+  content: Coming soon.
+  published_at: <%= 2.days.from_now.to_s(:db) %>

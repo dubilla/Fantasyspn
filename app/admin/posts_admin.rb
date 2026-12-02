@@ -5,11 +5,7 @@ Trestle.resource(:posts) do
 
   collection do |params|
     posts = Post.includes(:season).order(published_at: :desc)
-    case params[:season_id]
-    when nil, "" then posts
-    when "none" then posts.where(season_id: nil)
-    else posts.where(season_id: params[:season_id])
-    end
+    params[:season_id].present? ? posts.where(season_id: params[:season_id]) : posts
   end
 
   build_instance do |attrs|
@@ -19,7 +15,7 @@ Trestle.resource(:posts) do
   table do
     column :title, link: true
     column :season do |post|
-      link_to post.season.name, trestle.posts_admin_index_path(season_id: post.season_id) if post.season
+      link_to post.season.name, trestle.posts_admin_index_path(season_id: post.season_id)
     end
     column :updated_at, header: "Last Updated", align: :center
     column :published_at
@@ -29,7 +25,7 @@ Trestle.resource(:posts) do
   form do |post|
     tab :post do
       text_field :title
-      collection_select :season_id, Season.newest_first, :id, :name, include_blank: post.season_id.nil?
+      collection_select :season_id, Season.newest_first, :id, :name
       datetime_field :published_at, help: "Times are in #{Time.zone.tzinfo.name.tr('_', ' ')} (#{Time.zone.now.strftime('%Z')})"
       concat hidden_field_tag(:time_zone, Time.zone.tzinfo.name)
       editor :content

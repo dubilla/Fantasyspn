@@ -39,16 +39,6 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_select "th a[href*=?]", "season_id=#{seasons(:last_season).id}"
   end
 
-  test "posts without a season get their own filter" do
-    posts(:draft).update_column(:season_id, nil)
-    sign_in
-    get "/admin/posts", params: { season_id: "none" }
-
-    assert_includes response.body, "Half-written draft"
-    assert_not_includes response.body, "Trade Deadline Recap"
-    assert_select "ul.nav-pills li.active a", "No season"
-  end
-
   test "new post defaults to the current season" do
     sign_in
     get "/admin/posts/new"

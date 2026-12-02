@@ -7,9 +7,4 @@
       <%= link_to season.name, trestle.posts_admin_index_path(season_id: season.id) %>
     </li>
   <% end %>
-  <% if Post.where(season_id: nil).exists? %>
-    <li class="<%= "active" if params[:season_id] == "none" %>">
-      <%= link_to "No season", trestle.posts_admin_index_path(season_id: "none") %>
-    </li>
-  <% end %>
 </ul>
