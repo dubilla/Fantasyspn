@@ -3,7 +3,7 @@ require 'test_helper'
 class AdminTimeZoneTest < ActionDispatch::IntegrationTest
   setup do
     @day = Date.new(Date.current.year + 1, 1, 10)
-    post "/admin/login", params: { email: "commish@example.com", password: "password" }
+    post "/admin/login", params: { user: { email: "commish@example.com", password: "password" } }
   end
 
   test "publish time is read in the browser's time zone" do
