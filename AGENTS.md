@@ -63,19 +63,22 @@ A newsletter service for fantasy sports leagues. A commissioner writes posts, wh
 The plan lives in `backlog.md` at the repo root. It's ignored by git, so it isn't in the repo history; read it before starting work and tick items off as they land.
 
 ## Stack
-- Ruby 2.7.8, Rails 5.2.8.1, Postgres, Redis + Sidekiq, ImageMagick (Active Storage variants)
+- Ruby 2.7.8, Rails 6.0, Postgres, ImageMagick (Active Storage variants). No Redis or job server: Active Job runs in-process (`:async`)
 - Trestle at `/admin` for the admin UI; Redcarpet for markdown; Draper decorators
-- Email via ActionMailer: SendGrid in production, letter_opener_web in development
+- Email via ActionMailer: Resend (SMTP) in production, letter_opener_web in development
+- Production: Fly.io app `fantasyspn` (web machine stops when idle; a scheduled machine runs `bin/rails send_posts` hourly), Neon Postgres, Cloudflare R2 for images
 - The backlog's upgrade track takes this to current Rails and Ruby; check `.ruby-version` and the Gemfile rather than assuming
 
 ## Running it
-- Requires Postgres, Redis and ImageMagick running locally (`brew services start redis`)
+- Requires Postgres and ImageMagick running locally
 - `bin/rails db:setup` creates the dev and test databases and seeds sample data. Seeds are development-only.
-- `bin/dev` runs the web server and Sidekiq together and logs to `logs/dev.log`. Read that file for server output instead of starting another server.
+- `bin/dev` runs the web server and logs to `logs/dev.log`. Read that file for server output instead of starting another server.
 - Port: 3000 by default. Set a different one per machine in a gitignored `.env` (`PORT=3009`), or `PORT=xxxx bin/dev`.
 - Seed admin: `commish@example.com` / `password` at `/admin`
 - Sent emails in development: `/letter_opener`
-- Send due posts: `bin/rails send_posts` (production runs this on a schedule)
+- Send due posts: `bin/rails send_posts` (production runs it hourly on a Fly scheduled machine)
+- Create an admin: `bin/rails admin:create EMAIL=… PASSWORD=…` (in production: `fly console`)
+- Deploy: `bin/deploy`. It runs `fly deploy`, then creates the hourly `send_posts` machine or moves it to the new image. A failed send exits non-zero, so it shows up in `fly logs`.
 
 ## Tests
 - Minitest: `bin/rails test`. No RSpec.

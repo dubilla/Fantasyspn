@@ -17,23 +17,4 @@ fi
 mkdir -p logs
 exec > >(tee -i logs/dev.log) 2>&1
 
-PORT="$port" bin/rails server -p "$port" > >(sed -u 's/^/[web]    /') 2>&1 &
-web=$!
-bundle exec sidekiq -C config/sidekiq.yml > >(sed -u 's/^/[worker] /') 2>&1 &
-worker=$!
-
-stop() {
-  trap - INT TERM EXIT
-  kill "$web" "$worker" 2>/dev/null
-  wait "$web" "$worker" 2>/dev/null
-}
-trap 'stop; exit 130' INT
-trap 'stop; exit 143' TERM
-trap stop EXIT
-
-while kill -0 "$web" 2>/dev/null && kill -0 "$worker" 2>/dev/null; do
-  sleep 1
-done
-
-echo "A dev process exited; shutting down the rest." >&2
-exit 1
+exec bin/rails server -p "$port"

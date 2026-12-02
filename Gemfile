@@ -5,11 +5,9 @@ ruby "2.7.8"
 gem 'rails', '~> 6.0.6'
 # Use postgres as the database for Active Record
 gem 'pg', '~> 1.1'
-gem 'puma', '~> 5.6'
+gem 'puma', '~> 6.4'
 # Use SCSS for stylesheets
 gem 'sass-rails', '~> 5.0'
-# Use Uglifier as compressor for JavaScript assets
-gem 'uglifier', '>= 1.3.0'
 # See https://github.com/rails/execjs#readme for more supported runtimes
 # gem 'therubyracer', platforms: :ruby
 
@@ -30,9 +28,7 @@ gem 'draper'
 gem 'bootstrap', '~> 4.1.3'
 gem 'bootsnap'
 gem 'aws-sdk-s3', '~> 1.48', require: false
-gem 'mini_magick'
-gem 'sidekiq'
-gem 'sendgrid-ruby'
+gem 'mini_magick', '~> 4.13'
 gem 'premailer-rails'
 gem 'nokogiri'
 
@@ -59,3 +55,6 @@ group :development do
   gem 'listen'
   gem 'letter_opener_web', '~> 1.4'
 end
+
+# 1.3.5+ stops requiring logger, which Rails < 7.1 relies on
+gem 'concurrent-ruby', '1.3.4'

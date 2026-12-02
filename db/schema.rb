@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_11_23_001905) do
+ActiveRecord::Schema.define(version: 2026_11_23_003558) do
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
@@ -60,8 +60,9 @@ ActiveRecord::Schema.define(version: 2026_11_23_001905) do
     t.datetime "created_at"
     t.datetime "updated_at"
     t.datetime "sent_at"
-    t.bigint "season_id"
+    t.bigint "season_id", null: false
     t.index ["published_at"], name: "index_posts_on_published_at"
+    t.index ["season_id"], name: "index_posts_on_season_id"
   end
 
   create_table "seasons", force: :cascade do |t|
@@ -73,4 +74,5 @@ ActiveRecord::Schema.define(version: 2026_11_23_001905) do
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "posts", "seasons"
 end

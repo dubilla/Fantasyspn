@@ -35,4 +35,19 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".post-body strong", "Team Alpha"
     assert_select ".post-season a[href=?]", season_path(seasons(:this_season)), text: "2025–26"
   end
+
+  test "drafts are not found" do
+    assert_raises(ActiveRecord::RecordNotFound) { get post_path(posts(:draft)) }
+  end
+
+  test "scheduled posts are not found before their publish time" do
+    assert_raises(ActiveRecord::RecordNotFound) { get post_path(posts(:scheduled)) }
+  end
+
+  test "health check responds without touching the app" do
+    get "/up"
+
+    assert_response :success
+    assert_equal "OK", response.body
+  end
 end

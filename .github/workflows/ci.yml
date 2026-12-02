@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: ruby:2.7.8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/fantasyspn_test
+      DISABLE_SPRING: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system packages
+        run: |
+          sed -i -e 's|deb.debian.org|archive.debian.org|g' -e '/bullseye-updates/d' /etc/apt/sources.list
+          echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive
+          apt-get update -qq
+          apt-get install --no-install-recommends -y imagemagick nodejs
+      - name: Install gems
+        run: gem install -N bundler -v 2.4.22 && bundle install --jobs 4
+      - name: Set up database
+        run: bin/rails db:create db:schema:load
+      - name: Run tests
+        run: bin/rails test
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install scanners
+        run: gem install -N brakeman bundler-audit
+      - name: Brakeman
+        run: brakeman --no-pager --except EOLRails,EOLRuby --no-exit-on-warn
+      - name: bundler-audit
+        run: bundle-audit check --update || echo "::warning title=bundler-audit::Gems with known advisories; see this step's log"
