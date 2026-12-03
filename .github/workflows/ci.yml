@@ -8,7 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: ruby:2.7.8
+    container: ruby:3.3.14
     services:
       postgres:
         image: postgres:16
@@ -20,17 +20,14 @@ jobs:
     env:
       RAILS_ENV: test
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/fantasyspn_test
-      DISABLE_SPRING: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Install system packages
         run: |
-          sed -i -e 's|deb.debian.org|archive.debian.org|g' -e '/bullseye-updates/d' /etc/apt/sources.list
-          echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive
           apt-get update -qq
           apt-get install --no-install-recommends -y imagemagick nodejs
       - name: Install gems
-        run: gem install -N bundler -v 2.4.22 && bundle install --jobs 4
+        run: gem install -N bundler -v 2.5.23 && bundle install --jobs 4
       - name: Set up database
         run: bin/rails db:create db:schema:load
       - name: Run tests

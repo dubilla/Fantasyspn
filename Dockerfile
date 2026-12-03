@@ -1,19 +1,16 @@
 # syntax=docker/dockerfile:1
 
-ARG RUBY_VERSION=2.7.8
+ARG RUBY_VERSION=3.3.14
 FROM ruby:$RUBY_VERSION-slim AS base
 
 LABEL fly_launch_runtime="rails"
 
 WORKDIR /rails
 
-RUN gem install -N bundler -v 2.4.22
+RUN gem install -N bundler -v 2.5.23
 
-# Ruby 2.7 images are Debian bullseye, whose packages now live on archive.debian.org.
 # nodejs is the JS runtime ExecJS needs (autoprefixer-rails, via bootstrap).
-RUN sed -i -e 's|deb.debian.org|archive.debian.org|g' -e '/bullseye-updates/d' /etc/apt/sources.list && \
-    echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive && \
-    apt-get update -qq && \
+RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl imagemagick libjemalloc2 nodejs postgresql-client && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
