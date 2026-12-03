@@ -76,7 +76,7 @@ A newsletter service for fantasy sports leagues. A commissioner writes posts, wh
 The plan lives in `backlog.md` at the repo root. It's ignored by git, so it isn't in the repo history; read it before starting work and tick items off as they land.
 
 ## Stack
-- Ruby 2.7.8, Rails 6.0, Postgres, ImageMagick (Active Storage variants). No Redis or job server: Active Job runs in-process (`:async`)
+- Ruby 3.3, Rails 7.0, Postgres, ImageMagick (Active Storage variants). No Redis or job server: Active Job runs in-process (`:async`)
 - Trestle at `/admin` for the admin UI; Redcarpet for markdown; Draper decorators
 - Email via ActionMailer: Resend (SMTP) in production, letter_opener_web in development
 - Production: Fly.io app `fantasyspn` (web machine stops when idle; a scheduled machine runs `bin/rails send_posts` hourly), Neon Postgres, Cloudflare R2 for images

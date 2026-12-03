@@ -119,7 +119,9 @@ Rails.application.configure do
     user_name: "resend",
     password: ENV["RESEND_API_KEY"],
     authentication: :plain,
-    enable_starttls_auto: true
+    enable_starttls_auto: true,
+    open_timeout: 15,
+    read_timeout: 30
   }
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "fantasyspn.fly.dev"), protocol: "https" }
 end
