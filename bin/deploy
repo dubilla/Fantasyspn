@@ -6,16 +6,16 @@ app=fantasyspn
 label="deploy-$(date -u +%Y%m%d%H%M%S)"
 image="registry.fly.io/$app:$label"
 
-fly deploy -a "$app" --image-label "$label" "$@"
+flyctl deploy -a "$app" --image-label "$label" "$@"
 
-schedulers=$(fly machines list -a "$app" --json |
+schedulers=$(flyctl machines list -a "$app" --json |
   ruby -rjson -e 'puts JSON.parse(STDIN.read).select { |m| m.dig("config", "metadata", "role") == "scheduler" }.map { |m| m["id"] }')
 
 if [ -z "$schedulers" ]; then
-  fly machine run "$image" ./bin/rails send_posts -a "$app" --region iad --vm-memory 512 \
+  flyctl machine run "$image" ./bin/rails send_posts -a "$app" --region iad --vm-memory 512 \
     --schedule hourly --restart no --metadata role=scheduler --detach
 else
   for id in $schedulers; do
-    fly machine update "$id" -a "$app" --image "$image" --yes
+    flyctl machine update "$id" -a "$app" --image "$image" --yes
   done
 fi
