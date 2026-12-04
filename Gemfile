@@ -2,7 +2,7 @@ source 'https://rubygems.org'
 ruby "3.3.14"
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
-gem 'rails', '~> 7.0.8'
+gem 'rails', '~> 7.1.5'
 # Use postgres as the database for Active Record
 gem 'pg', '~> 1.1'
 gem 'puma', '~> 6.4'

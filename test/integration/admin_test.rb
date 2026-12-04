@@ -152,7 +152,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_no_emails do
       patch "/admin/posts/#{posts(:published).id}", params: { post: { season_id: "" } }
     end
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_nil posts(:published).reload.sent_at
   end
 
@@ -279,7 +279,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     sign_in
     patch "/admin/owners/#{owners(:bob).id}", params: { owner: { email: "alice@example.com" } }
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "bob@example.com", owners(:bob).reload.email
   end
 
