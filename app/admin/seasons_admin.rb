@@ -1,6 +1,6 @@
 Trestle.resource(:seasons) do
   menu do
-    item :seasons, icon: "fa fa-calendar"
+    item :seasons, icon: "fa fa-calendar", priority: 2
   end
 
   collection do

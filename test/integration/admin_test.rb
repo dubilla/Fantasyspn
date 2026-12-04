@@ -180,7 +180,7 @@ class AdminTest < ActionDispatch::IntegrationTest
   test "a partial failure names the owners who weren't reached" do
     sign_in
 
-    last_owner = Owner.with_email.order(:id).last
+    last_owner = Owner.order(:id).last
     fail_deliveries(to: ->(owner) { owner == last_owner }) do
       post "/admin/posts/#{posts(:published).id}/email"
     end
@@ -200,13 +200,13 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_nil posts(:published).reload.sent_at
   end
 
-  test "emailing with no owner addresses says so" do
-    Owner.update_all(email: "")
+  test "emailing with no owners says so" do
+    Owner.delete_all
     sign_in
 
     post "/admin/posts/#{posts(:published).id}/email"
     follow_redirect!
-    assert_includes response.body, "No owners have an email address yet"
+    assert_includes response.body, "There are no owners to email yet"
   end
 
   test "posts past the send window don't offer the publish checkbox" do
@@ -230,6 +230,77 @@ class AdminTest < ActionDispatch::IntegrationTest
     get "/admin/posts/#{posts(:published).id}"
 
     assert_select "a[data-method=post][href=?]", "/admin/posts/#{posts(:published).id}/email", "Email owners now"
+  end
+
+  test "signing in lands on posts" do
+    post "/admin/login", params: { user: { email: "commish@example.com", password: "password" } }
+    follow_redirect!
+
+    assert_redirected_to "/admin/posts"
+  end
+
+  test "commissioner sees owners with their teams" do
+    sign_in
+    get "/admin/owners"
+
+    assert_response :success
+    assert_select "td", "Alice Abbott"
+    assert_select "td", "Team Bravo"
+    assert_select "td", "alice@example.com"
+  end
+
+  test "commissioner adds an owner" do
+    sign_in
+
+    assert_difference -> { Owner.count } do
+      post "/admin/owners", params: { owner: { email: " Carol@Example.com ", name: "Carol Chen", team_name: "Team Charlie" } }
+    end
+    owner = Owner.find_by!(email: "carol@example.com")
+    assert_equal ["Carol Chen", "Team Charlie"], [owner.name, owner.team_name]
+  end
+
+  test "adding an owner with an email already on the list is refused" do
+    sign_in
+
+    assert_no_difference -> { Owner.count } do
+      post "/admin/owners", params: { owner: { email: "ALICE@example.com" } }
+    end
+    assert_includes response.body, "has already been taken"
+  end
+
+  test "commissioner edits an owner" do
+    sign_in
+    patch "/admin/owners/#{owners(:bob).id}", params: { owner: { team_name: "Bob's Bombers" } }
+
+    assert_equal "Bob's Bombers", owners(:bob).reload.team_name
+  end
+
+  test "an owner can't be changed to another owner's email" do
+    sign_in
+    patch "/admin/owners/#{owners(:bob).id}", params: { owner: { email: "alice@example.com" } }
+
+    assert_response :unprocessable_entity
+    assert_equal "bob@example.com", owners(:bob).reload.email
+  end
+
+  test "an owner with no name or team shows blanks, not placeholders" do
+    Owner.create!(email: "nameless@example.com")
+    sign_in
+    get "/admin/owners"
+
+    assert_not_includes response.body, "None"
+  end
+
+  test "commissioner removes an owner, who stops getting posts" do
+    sign_in
+
+    assert_difference -> { Owner.count }, -1 do
+      delete "/admin/owners/#{owners(:bob).id}"
+    end
+    assert_emails 1 do
+      post "/admin/posts/#{posts(:published).id}/email"
+    end
+    assert_equal ["alice@example.com"], ActionMailer::Base.deliveries.last.to
   end
 
   private

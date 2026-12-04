@@ -1,5 +1,9 @@
 alice:
   email: alice@example.com
+  name: Alice Abbott
+  team_name: Team Alpha
 
 bob:
   email: bob@example.com
+  name: Bob Baker
+  team_name: Team Bravo

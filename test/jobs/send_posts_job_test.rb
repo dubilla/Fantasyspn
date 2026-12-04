@@ -48,14 +48,6 @@ class SendPostsJobTest < ActiveJob::TestCase
     assert_nil posts(:published).reload.sent_at
   end
 
-  test "skips owners without an email address" do
-    Owner.create!(email: "")
-
-    assert_emails Owner.where.not(email: "").count do
-      SendPostsJob.perform_now
-    end
-  end
-
   test "keeps going when one owner's email fails, then reports the failure" do
     fail_deliveries(to: ->(owner) { owner == owners(:alice) }) do
       assert_emails(Owner.count - 1) do
