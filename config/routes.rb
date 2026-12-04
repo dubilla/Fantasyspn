@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
   root 'posts#index'
-  get 'up', to: proc { [200, { 'Content-Type' => 'text/plain' }, ['OK']] }
+  get 'up', to: proc { [200, { 'content-type' => 'text/plain' }, ['OK']] }
   resources :posts, only: [:index, :show]
   resources :seasons, only: [:show]
 

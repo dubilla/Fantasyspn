@@ -8,13 +8,16 @@ Bundler.require(*Rails.groups)
 
 module Fantasyspn
   class Application < Rails::Application
-    # Initialize configuration defaults for Rails 7.1.
-    config.load_defaults 7.1
+    # Initialize configuration defaults for Rails 7.2.
+    config.load_defaults 7.2
+
+    config.yjit = false
 
     config.time_zone = "Eastern Time (US & Canada)"
 
     config.active_job.queue_adapter = :async
     config.active_storage.variant_processor = :mini_magick
+    config.active_storage.web_image_content_types = %w[image/png image/jpeg image/gif]
 
     # Settings in config/environments/* take precedence over those specified here.
     # Application configuration can go into files in config/initializers
