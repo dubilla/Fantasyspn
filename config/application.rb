@@ -8,8 +8,8 @@ Bundler.require(*Rails.groups)
 
 module Fantasyspn
   class Application < Rails::Application
-    # Initialize configuration defaults for Rails 7.0.
-    config.load_defaults 7.0
+    # Initialize configuration defaults for Rails 7.1.
+    config.load_defaults 7.1
 
     config.time_zone = "Eastern Time (US & Canada)"
 
