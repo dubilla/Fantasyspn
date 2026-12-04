@@ -1,6 +1,6 @@
 Trestle.resource(:posts) do
   menu do
-    item :posts, icon: "fa fa-file-text-o"
+    item :posts, icon: "fa fa-file-text-o", priority: 1
   end
 
   collection do |params|
@@ -98,7 +98,7 @@ Trestle.resource(:posts) do
         flash[:message] = flash_message("email.success", title: "Emailed!", message: sent)
       elsif delivery.failures.empty?
         flash.delete(:message)
-        flash[:error] = flash_message("email.no_owners", title: "Not sent", message: "No owners have an email address yet.")
+        flash[:error] = flash_message("email.no_owners", title: "Not sent", message: "There are no owners to email yet. Add them under Owners.")
       elsif delivery.sent?
         flash.delete(:message)
         flash[:error] = flash_message("email.partial", title: "Some emails failed", message: "#{sent} Couldn't reach #{delivery.failed_owners.map(&:email).to_sentence}.")

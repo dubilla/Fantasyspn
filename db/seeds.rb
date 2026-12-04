@@ -7,8 +7,12 @@ Administrator.find_or_create_by!(email: "commish@example.com") do |admin|
   admin.password_confirmation = "password"
 end
 
-%w[owner1@example.com owner2@example.com owner3@example.com].each do |email|
-  Owner.find_or_create_by!(email: email)
+[
+  ["owner1@example.com", "Alex Alvarez", "Team Alpha"],
+  ["owner2@example.com", "Blake Brooks", "Team Bravo"],
+  ["owner3@example.com", "Casey Cho", "Team Charlie"]
+].each do |email, name, team_name|
+  Owner.find_or_initialize_by(email: email).update!(name: name, team_name: team_name)
 end
 
 last_season = Season.find_or_create_by!(start_year: 2024) { |season| season.name = "2024–25" }
