@@ -41,6 +41,13 @@ class SendPostsJobTest < ActiveJob::TestCase
     assert_nil posts(:published).reload.sent_at
   end
 
+  test "skips posts marked site only" do
+    posts(:published).update!(email_owners: false)
+
+    assert_no_emails { SendPostsJob.perform_now }
+    assert_nil posts(:published).reload.sent_at
+  end
+
   test "skips owners without an email address" do
     Owner.create!(email: "")
 
@@ -73,20 +80,5 @@ class SendPostsJobTest < ActiveJob::TestCase
 
     assert_nil posts(:published).reload.sent_at
     assert_emails(Owner.count) { SendPostsJob.perform_now }
-  end
-
-  private
-
-  def fail_deliveries(to:)
-    SendPostsJob.retry_delay = 0
-    original = PostMailer.method(:with)
-    PostMailer.define_singleton_method(:with) do |params|
-      raise Net::SMTPFatalError, "550 rejected" if to.call(params[:owner])
-      original.call(params)
-    end
-    yield
-  ensure
-    PostMailer.singleton_class.send(:remove_method, :with)
-    SendPostsJob.retry_delay = 2.seconds
   end
 end

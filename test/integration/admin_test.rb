@@ -1,6 +1,10 @@
 require 'test_helper'
 
 class AdminTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
+  setup { ActionMailer::Base.deliveries.clear }
+
   test "admin requires sign in" do
     get "/admin/posts"
 
@@ -62,6 +66,170 @@ class AdminTest < ActionDispatch::IntegrationTest
       post "/admin/seasons", params: { season: { name: "2026–27", start_year: 2026 } }
     end
     assert_equal "2026–27", Season.current.name
+  end
+
+  test "publishing a post now emails owners on save" do
+    sign_in
+
+    assert_emails Owner.count do
+      post "/admin/posts", params: { post: { title: "Waiver wire", season_id: seasons(:this_season).id, content: "Hi", published_at: 1.minute.ago, email_owners: "1" } }
+    end
+    assert_not_nil Post.find_by!(title: "Waiver wire").sent_at
+    follow_redirect!
+    assert_includes response.body, "Sent to #{Owner.count} owners"
+  end
+
+  test "a site-only post publishes without emailing" do
+    sign_in
+
+    assert_no_emails do
+      post "/admin/posts", params: { post: { title: "Quiet note", season_id: seasons(:this_season).id, content: "Hi", published_at: 1.minute.ago, email_owners: "0" } }
+    end
+    assert_nil Post.find_by!(title: "Quiet note").sent_at
+  end
+
+  test "a scheduled post waits for its publish time" do
+    sign_in
+
+    assert_no_emails do
+      post "/admin/posts", params: { post: { title: "Later", season_id: seasons(:this_season).id, content: "Hi", published_at: 1.day.from_now, email_owners: "1" } }
+    end
+  end
+
+  test "editing an emailed post doesn't send it again" do
+    sign_in
+
+    assert_no_emails do
+      patch "/admin/posts/#{posts(:sent).id}", params: { post: { title: "Week 1 Power Rankings (updated)" } }
+    end
+  end
+
+  test "commissioner emails an unsent post from the admin" do
+    posts(:published).update!(email_owners: false, published_at: 3.days.ago)
+    sign_in
+
+    assert_emails Owner.count do
+      post "/admin/posts/#{posts(:published).id}/email"
+    end
+    assert_not_nil posts(:published).reload.sent_at
+  end
+
+  test "an emailed post can't be emailed again" do
+    sign_in
+
+    assert_no_emails do
+      post "/admin/posts/#{posts(:sent).id}/email"
+    end
+    follow_redirect!
+    assert_includes response.body, "already been emailed"
+  end
+
+  test "post list shows each post's email status" do
+    posts(:published).update!(email_owners: false)
+    Post.create!(title: "Fresh", season: seasons(:this_season), published_at: 1.hour.ago)
+    sign_in
+    get "/admin/posts"
+
+    assert_select ".badge", text: /\ASent /
+    assert_select ".badge", text: "Site only"
+    assert_select ".badge", text: "On publish"
+    assert_select ".badge", text: "Sending soon"
+  end
+
+  test "publishing a draft emails owners" do
+    sign_in
+
+    assert_emails Owner.count do
+      patch "/admin/posts/#{posts(:draft).id}", params: { post: { published_at: 1.minute.ago } }
+    end
+    follow_redirect!
+    assert_includes response.body, "Sent to #{Owner.count} owners"
+  end
+
+  test "a save that fails validation sends nothing" do
+    sign_in
+
+    assert_no_emails do
+      patch "/admin/posts/#{posts(:published).id}", params: { post: { season_id: "" } }
+    end
+    assert_response :unprocessable_entity
+    assert_nil posts(:published).reload.sent_at
+  end
+
+  test "saving a site-only post doesn't email it, ticking the box does" do
+    posts(:published).update!(email_owners: false)
+    sign_in
+
+    assert_no_emails do
+      patch "/admin/posts/#{posts(:published).id}", params: { post: { title: "Tweaked" } }
+    end
+    assert_emails Owner.count do
+      patch "/admin/posts/#{posts(:published).id}", params: { post: { email_owners: "1" } }
+    end
+  end
+
+  test "drafts and scheduled posts can't be emailed early" do
+    sign_in
+
+    assert_no_emails do
+      post "/admin/posts/#{posts(:draft).id}/email"
+      post "/admin/posts/#{posts(:scheduled).id}/email"
+    end
+  end
+
+  test "a partial failure names the owners who weren't reached" do
+    sign_in
+
+    last_owner = Owner.with_email.order(:id).last
+    fail_deliveries(to: ->(owner) { owner == last_owner }) do
+      post "/admin/posts/#{posts(:published).id}/email"
+    end
+    follow_redirect!
+    assert_includes response.body, "Couldn&#39;t reach #{last_owner.email}"
+    assert_not_nil posts(:published).reload.sent_at
+  end
+
+  test "when the email service is down nothing is marked sent" do
+    sign_in
+
+    fail_deliveries(to: ->(_owner) { true }) do
+      post "/admin/posts/#{posts(:published).id}/email"
+    end
+    follow_redirect!
+    assert_includes response.body, "nothing went out"
+    assert_nil posts(:published).reload.sent_at
+  end
+
+  test "emailing with no owner addresses says so" do
+    Owner.update_all(email: "")
+    sign_in
+
+    post "/admin/posts/#{posts(:published).id}/email"
+    follow_redirect!
+    assert_includes response.body, "No owners have an email address yet"
+  end
+
+  test "posts past the send window don't offer the publish checkbox" do
+    posts(:published).update!(published_at: 3.days.ago)
+    sign_in
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_select "input[type=checkbox][name='post[email_owners]']", count: 0
+    assert_select "a", "Email owners now"
+  end
+
+  test "a published unsent post warns that saving sends it" do
+    sign_in
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_select ".form-text", "When checked, saving emails owners now."
+  end
+
+  test "an unsent published post offers to email owners" do
+    sign_in
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_select "a[data-method=post][href=?]", "/admin/posts/#{posts(:published).id}/email", "Email owners now"
   end
 
   private
