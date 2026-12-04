@@ -5,11 +5,30 @@ class Post < ApplicationRecord
 
   scope :published, -> { where("published_at <= ?", Time.current) }
   scope :unsent, -> { where(sent_at: nil) }
-  scope :due, -> { published.unsent.where("published_at > ?", SEND_WINDOW.ago) }
+  scope :sendable, -> { published.unsent }
+  scope :due, -> { sendable.where(email_owners: true).where("published_at > ?", SEND_WINDOW.ago) }
 
   has_one_attached :header_image
 
-  def claim_for_sending
-    Post.due.where(id: id).update_all(sent_at: Time.current) == 1
+  def claim_for_sending(from: Post.due)
+    from.where(id: id).update_all(sent_at: Time.current) == 1
+  end
+
+  def email_status
+    if sent_at
+      :sent
+    elsif !email_owners?
+      :site_only
+    elsif published_at.nil? || published_at.future?
+      :on_publish
+    elsif past_send_window?
+      :not_sent
+    else
+      :sending_soon
+    end
+  end
+
+  def past_send_window?
+    published_at.present? && published_at <= SEND_WINDOW.ago
   end
 end
