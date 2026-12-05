@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 
-ARG RUBY_VERSION=3.3.14
+ARG RUBY_VERSION=4.0.10
 FROM ruby:$RUBY_VERSION-slim AS base
 
 LABEL fly_launch_runtime="rails"
 
 WORKDIR /rails
 
-RUN gem install -N bundler -v 2.5.23
+RUN gem install -N bundler -v 4.0.20
 
 # nodejs is the JS runtime ExecJS needs (autoprefixer-rails, via bootstrap).
 RUN apt-get update -qq && \
