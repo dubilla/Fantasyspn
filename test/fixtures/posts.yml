@@ -29,3 +29,10 @@ scheduled:
   season: this_season
   content: Coming soon.
   published_at: <%= 2.days.from_now.to_fs(:db) %>
+
+agent_draft:
+  title: Period 6 Wrapup
+  season: this_season
+  content: Beam Us Up, Scottie stayed perfect.
+  published_at:
+  drafted_by_agent: true

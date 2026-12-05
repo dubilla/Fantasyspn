@@ -26,6 +26,22 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/admin/login"
   end
 
+  test "drafts written by an agent are labelled in the list and the editor" do
+    sign_in
+    get "/admin/posts"
+
+    assert_select "tr", text: /Period 6 Wrapup\s*Agent draft/
+    assert_select "tr", text: /Trade Deadline Recap\s*Agent draft/, count: 0
+
+    get "/admin/posts/#{posts(:agent_draft).id}"
+
+    assert_includes response.body, "Agent draft"
+
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_not_includes response.body, "Agent draft"
+  end
+
   test "posts can be filtered by season" do
     sign_in
     get "/admin/posts", params: { season_id: seasons(:last_season).id }
@@ -242,6 +258,14 @@ class AdminTest < ActionDispatch::IntegrationTest
     get "/admin/posts/#{posts(:published).id}"
 
     assert_select "a[data-turbo-method=post][data-turbo-confirm][href=?]", "/admin/posts/#{posts(:published).id}/email", "Email owners now"
+    assert_select "input[type=checkbox][name='post[email_owners]']", count: 1
+  end
+
+  test "a draft offers the publish checkbox once" do
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}"
+
+    assert_select "input[type=checkbox][name='post[email_owners]']", count: 1
   end
 
   test "signing in lands on posts" do
