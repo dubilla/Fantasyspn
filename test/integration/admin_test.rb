@@ -483,6 +483,8 @@ class AdminTest < ActionDispatch::IntegrationTest
 
     assert_select "textarea.simplemde"
     assert_select "script[src*='simplemde/simplemde']"
+    nonce = response.headers["Content-Security-Policy-Report-Only"][/'nonce-([^']+)'/, 1]
+    assert_select "script[nonce=?]", nonce, text: /Trestle.SimpleMDE =/
     assert_select "link[rel=stylesheet][href*='simplemde/simplemde']"
   end
 
