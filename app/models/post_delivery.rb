@@ -19,7 +19,7 @@ class PostDelivery
     return false unless @post.claim_for_sending(from: from)
 
     begin
-      Owner.find_each do |owner|
+      Owner.subscribed.find_each do |owner|
         error = deliver_to(owner, retries: fail_fast ? 0 : 1)
         if error
           @failures << "post #{@post.id} to owner #{owner.id}: #{error.class}: #{error.message}"

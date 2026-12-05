@@ -41,4 +41,41 @@ class OwnerTest < ActiveSupport::TestCase
 
     assert_equal ["zed@example.com", "alice@example.com", "bob@example.com", "aaron@example.com"], Owner.ordered.pluck(:email)
   end
+
+  test "an unsubscribe token finds its owner and a tampered one finds nobody" do
+    token = owners(:alice).generate_token_for(:unsubscribe)
+
+    assert_equal owners(:alice), Owner.find_by_token_for(:unsubscribe, token)
+    assert_nil Owner.find_by_token_for(:unsubscribe, token.reverse)
+  end
+
+  test "an unsubscribe link keeps working after the owner resubscribes" do
+    token = owners(:alice).generate_token_for(:unsubscribe)
+    owners(:alice).unsubscribe!
+    owners(:alice).resubscribe!
+
+    assert_equal owners(:alice), Owner.find_by_token_for(:unsubscribe, token)
+  end
+
+  test "unsubscribing again keeps the original time" do
+    owners(:alice).update!(unsubscribed_at: 2.days.ago)
+
+    assert_no_changes -> { owners(:alice).reload.unsubscribed_at } do
+      owners(:alice).unsubscribe!
+    end
+  end
+
+  test "subscribed leaves out unsubscribed owners" do
+    owners(:bob).unsubscribe!
+
+    assert_equal [owners(:alice)], Owner.subscribed.to_a
+    assert_not owners(:bob).subscribed?
+  end
+
+  test "changing an owner's email retires links sent to the old address" do
+    token = owners(:alice).generate_token_for(:unsubscribe)
+    owners(:alice).update!(email: "new-owner@example.com")
+
+    assert_nil Owner.find_by_token_for(:unsubscribe, token)
+  end
 end

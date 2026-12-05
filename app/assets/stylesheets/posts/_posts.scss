@@ -75,3 +75,16 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+
+/*
+ * Subscription
+ */
+.subscription {
+  max-width: 560px;
+}
+.subscription h2 {
+  font-size: 1.6em;
+}
+.subscription .btn {
+  cursor: pointer;
+}

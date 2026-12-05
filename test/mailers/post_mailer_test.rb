@@ -47,4 +47,22 @@ class PostMailerTest < ActionMailer::TestCase
     assert_includes html, %(<th colspan="2">)
     assert_includes html, "<u>Note</u>"
   end
+
+  test "each owner's email has their own unsubscribe link and one-click headers" do
+    email = PostMailer.with(post: posts(:published), owner: owners(:alice)).new
+    url = "http://localhost:3000/subscriptions/#{owners(:alice).generate_token_for(:unsubscribe)}"
+
+    assert_equal "<#{url}>", email["List-Unsubscribe"].value
+    assert_equal "List-Unsubscribe=One-Click", email["List-Unsubscribe-Post"].value
+    assert_includes email.html_part.body.to_s, %(href="#{url}")
+    assert_includes email.text_part.body.to_s, "Unsubscribe: #{url}"
+  end
+
+  test "a test copy shows where the unsubscribe link goes, without one" do
+    email = PostMailer.with(post: posts(:published), administrator: administrators(:commish)).test_copy
+
+    assert_nil email["List-Unsubscribe"]
+    assert_includes email.html_part.body.to_s, "Owners get an unsubscribe link here."
+    assert_not_includes email.html_part.body.to_s, "/subscriptions/"
+  end
 end

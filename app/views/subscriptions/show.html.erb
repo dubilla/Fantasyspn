@@ -1,0 +1,12 @@
+<section class="subscription">
+  <% if @owner.subscribed? %>
+    <h2>Stop getting <%= Rails.configuration.x.league_name %> emails?</h2>
+    <p>Posts won't be emailed to <strong><%= @owner.email %></strong> anymore. They'll still be here on the site.</p>
+    <%= button_to "Unsubscribe", subscription_path(params[:token]), method: :delete, class: "btn btn-dark" %>
+  <% else %>
+    <h2>You're unsubscribed</h2>
+    <p>Posts won't be emailed to <strong><%= @owner.email %></strong> anymore. They'll still be here on the site.</p>
+    <p>Changed your mind?</p>
+    <%= button_to "Resubscribe", subscription_path(params[:token]), method: :patch, class: "btn btn-outline-dark" %>
+  <% end %>
+</section>
