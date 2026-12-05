@@ -1,30 +1,25 @@
-# Be sure to restart your server when you modify this file.
+# Report-only: browsers report violations to /csp_reports, which logs them, and block nothing.
+Rails.application.configure do
+  config.content_security_policy do |policy|
+    policy.default_src :self
+    policy.base_uri    :self
+    policy.form_action :self
+    policy.frame_ancestors :self
+    policy.object_src  :none
+    policy.script_src  :self
+    # Trestle, Turbo and CodeMirror set inline styles, and the email preview is inline-styled HTML.
+    policy.style_src   :self, :unsafe_inline
+    # Posts can embed images from anywhere, header images redirect to Cloudflare R2, and admin avatars come from Gravatar.
+    policy.img_src     :self, :data, :https
+    policy.font_src    :self, :data
+    # SimpleMDE's spell checker downloads its dictionaries.
+    policy.connect_src :self, "https://cdn.jsdelivr.net"
+    policy.report_uri  "/csp_reports"
+  end
 
-# Define an application-wide content security policy
-# For further information see the following documentation
-# https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy
+  config.content_security_policy_nonce_generator = ->(request) { SecureRandom.base64(16) }
+  config.content_security_policy_nonce_directives = %w[script-src]
+  config.content_security_policy_nonce_auto = true
 
-# Rails.application.config.content_security_policy do |policy|
-#   policy.default_src :self, :https
-#   policy.font_src    :self, :https, :data
-#   policy.img_src     :self, :https, :data
-#   policy.object_src  :none
-#   policy.script_src  :self, :https
-#   policy.style_src   :self, :https
-#   # If you are using webpack-dev-server then specify webpack-dev-server host
-#   policy.connect_src :self, :https, "http://localhost:3035", "ws://localhost:3035" if Rails.env.development?
-
-#   # Specify URI for violation reports
-#   # policy.report_uri "/csp-violation-report-endpoint"
-# end
-
-# If you are using UJS then enable automatic nonce generation
-# Rails.application.config.content_security_policy_nonce_generator = -> request { SecureRandom.base64(16) }
-
-# Set the nonce only to specific directives
-# Rails.application.config.content_security_policy_nonce_directives = %w(script-src)
-
-# Report CSP violations to a specified URI
-# For further information see the following documentation:
-# https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy-Report-Only
-# Rails.application.config.content_security_policy_report_only = true
+  config.content_security_policy_report_only = true
+end

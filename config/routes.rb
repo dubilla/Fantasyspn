@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resources :seasons, only: [:show]
   resources :subscriptions, only: [:show, :update, :destroy], param: :token
   post 'subscriptions/:token', to: 'subscriptions#destroy'
+  resources :csp_reports, only: [:create]
 
   mount LetterOpenerWeb::Engine, at: '/letter_opener' if Rails.env.development?
 end
