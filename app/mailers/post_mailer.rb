@@ -1,7 +1,13 @@
 class PostMailer < ApplicationMailer
   def new
     @post = params[:post].decorate
-    mail(to: params[:owner].email, subject: self.class.subject_for(@post))
+    owner = params[:owner]
+    if owner.persisted?
+      @unsubscribe_url = subscription_url(owner.generate_token_for(:unsubscribe))
+      headers["List-Unsubscribe"] = "<#{@unsubscribe_url}>"
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    end
+    mail(to: owner.email, subject: self.class.subject_for(@post))
   end
 
   def test_copy

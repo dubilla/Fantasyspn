@@ -99,7 +99,7 @@ Trestle.resource(:posts) do
 
     def preview
       load_instance
-      @email = PostMailer.with(post: instance, owner: Owner.order(:id).first || Owner.new(email: "owner@example.com")).new.message
+      @email = PostMailer.with(post: instance, owner: Owner.new(email: Owner.order(:id).pick(:email) || "owner@example.com")).new.message
       Premailer::Rails::Hook.perform(@email)
       render "preview"
     end
@@ -128,7 +128,8 @@ Trestle.resource(:posts) do
         flash[:message] = flash_message("email.success", title: "Emailed!", message: sent)
       elsif delivery.failures.empty?
         flash.delete(:message)
-        flash[:error] = flash_message("email.no_owners", title: "Not sent", message: "There are no owners to email yet. Add them under Owners.")
+        no_owners = Owner.exists? ? "Every owner has unsubscribed." : "There are no owners to email yet. Add them under Owners."
+        flash[:error] = flash_message("email.no_owners", title: "Not sent", message: no_owners)
       elsif delivery.sent?
         flash.delete(:message)
         flash[:error] = flash_message("email.partial", title: "Some emails failed", message: "#{sent} Couldn't reach #{delivery.failed_owners.map(&:email).to_sentence}.")

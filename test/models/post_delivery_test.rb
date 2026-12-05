@@ -24,4 +24,33 @@ class PostDeliveryTest < ActiveSupport::TestCase
     assert_equal 1, attempts
     assert_nil posts(:published).reload.sent_at
   end
+
+  test "unsubscribed owners aren't emailed" do
+    owners(:bob).unsubscribe!
+
+    delivery = PostDelivery.new(posts(:published))
+    delivery.deliver
+
+    assert_equal 1, delivery.delivered
+    assert_equal [["alice@example.com"]], ActionMailer::Base.deliveries.map(&:to)
+  end
+
+  test "the delivered email carries the owner's unsubscribe link and headers" do
+    owners(:bob).unsubscribe!
+    PostDelivery.new(posts(:published)).deliver
+    email = ActionMailer::Base.deliveries.last
+    url = "http://localhost:3000/subscriptions/#{owners(:alice).generate_token_for(:unsubscribe)}"
+
+    assert_equal "<#{url}>", email["List-Unsubscribe"].value
+    assert_equal "List-Unsubscribe=One-Click", email["List-Unsubscribe-Post"].value
+    assert_includes email.html_part.decoded, %(href="#{url}")
+    assert_includes email.text_part.decoded, "Unsubscribe: #{url}"
+  end
+
+  test "with every owner unsubscribed nothing goes out and the post stays unsent" do
+    Owner.find_each(&:unsubscribe!)
+
+    assert_no_emails { PostDelivery.new(posts(:published)).deliver }
+    assert_nil posts(:published).reload.sent_at
+  end
 end

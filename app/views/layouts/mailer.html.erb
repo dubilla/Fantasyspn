@@ -9,7 +9,11 @@
       <%= yield %>
       <hr />
       <p class="disclaimer">
-        If you'd like to unsubscribe from this email, just write me. I'll build an unsubscribe link soon.
+        <% if @unsubscribe_url %>
+          Don't want these emails? <%= link_to "Unsubscribe", @unsubscribe_url %>.
+        <% else %>
+          Owners get an unsubscribe link here.
+        <% end %>
       </p>
     </div>
   </body>

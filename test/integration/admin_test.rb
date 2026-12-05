@@ -312,6 +312,14 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_select "iframe[srcdoc*=?]", "Not ready."
   end
 
+  test "the preview doesn't carry a real owner's unsubscribe link" do
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_select "iframe[srcdoc*=?]", "Owners get an unsubscribe link here."
+    assert_not_includes response.body, "/subscriptions/"
+  end
+
   test "an emailed post can still be previewed" do
     sign_in
     get "/admin/posts/#{posts(:sent).id}/preview"
@@ -423,6 +431,38 @@ class AdminTest < ActionDispatch::IntegrationTest
     yield
   ensure
     PostMailer.delivery_method = original
+  end
+
+  test "owners show whether they get emails" do
+    owners(:bob).update!(unsubscribed_at: Time.zone.local(Date.current.year, 1, 15, 12))
+    sign_in
+    get "/admin/owners"
+
+    assert_select "td", /Subscribed/
+    assert_select "td", /Unsubscribed Jan 15/
+  end
+
+  test "commissioner resubscribes an owner" do
+    owners(:bob).unsubscribe!
+    sign_in
+    get "/admin/owners/#{owners(:bob).id}"
+    assert_select "a", "Resubscribe"
+
+    post "/admin/owners/#{owners(:bob).id}/resubscribe"
+    follow_redirect!
+
+    assert owners(:bob).reload.subscribed?
+    assert_includes response.body, "Posts will be emailed to bob@example.com again."
+    assert_select "a", { text: "Resubscribe", count: 0 }
+  end
+
+  test "emailing when every owner has unsubscribed says so" do
+    Owner.find_each(&:unsubscribe!)
+    sign_in
+
+    post "/admin/posts/#{posts(:published).id}/email"
+    follow_redirect!
+    assert_includes response.body, "Every owner has unsubscribed."
   end
 
   def sign_in
