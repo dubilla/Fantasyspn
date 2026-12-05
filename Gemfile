@@ -2,7 +2,7 @@ source 'https://rubygems.org'
 ruby "3.3.14"
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
-gem 'rails', '~> 7.2.2'
+gem 'rails', '~> 8.0.5'
 # Use postgres as the database for Active Record
 gem 'pg', '~> 1.1'
 gem 'puma', '~> 6.4'
@@ -17,7 +17,7 @@ gem 'bootstrap', '~> 4.6'
 gem 'bootsnap'
 gem 'aws-sdk-s3', '~> 1.48', require: false
 gem 'image_processing', '~> 1.2'
-gem 'mini_magick', '~> 4.13'
+gem 'mini_magick', '~> 5.1'
 gem 'premailer-rails'
 gem 'nokogiri'
 # json 3 breaks ActiveSupport 7.2's JSON encoding

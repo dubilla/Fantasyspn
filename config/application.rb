@@ -8,8 +8,8 @@ Bundler.require(*Rails.groups)
 
 module Fantasyspn
   class Application < Rails::Application
-    # Initialize configuration defaults for Rails 7.2.
-    config.load_defaults 7.2
+    # Initialize configuration defaults for Rails 8.0.
+    config.load_defaults 8.0
 
     config.yjit = false
 
