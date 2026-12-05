@@ -146,6 +146,18 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Sent to #{Owner.count} owners"
   end
 
+  test "publishing a draft from the editor shows the send result on the same page" do
+    sign_in
+
+    assert_emails Owner.count do
+      patch "/admin/posts/#{posts(:draft).id}", params: { post: { published_at: 1.minute.ago } }, as: :turbo_stream
+    end
+    assert_includes response.body, "Sent to #{Owner.count} owners"
+
+    get "/admin/posts"
+    assert_not_includes response.body, "Sent to #{Owner.count} owners"
+  end
+
   test "a save that fails validation sends nothing" do
     sign_in
 
@@ -229,7 +241,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     sign_in
     get "/admin/posts/#{posts(:published).id}"
 
-    assert_select "a[data-method=post][href=?]", "/admin/posts/#{posts(:published).id}/email", "Email owners now"
+    assert_select "a[data-turbo-method=post][data-turbo-confirm][href=?]", "/admin/posts/#{posts(:published).id}/email", "Email owners now"
   end
 
   test "signing in lands on posts" do
@@ -295,7 +307,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     sign_in
 
     assert_difference -> { Owner.count }, -1 do
-      delete "/admin/owners/#{owners(:bob).id}"
+      delete "/admin/owners/#{owners(:bob).id}", headers: { "Referer" => "http://www.example.com/admin/owners" }
     end
     assert_emails 1 do
       post "/admin/posts/#{posts(:published).id}/email"
@@ -333,7 +345,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     get "/admin/posts/#{posts(:published).id}"
 
     assert_select "a[href=?]", "/admin/posts/#{posts(:published).id}/preview", "Preview email"
-    assert_select "a[data-method=post][href=?]", "/admin/posts/#{posts(:published).id}/test_email", "Send test to me"
+    assert_select "a[data-turbo-method=post][data-turbo-confirm][href=?]", "/admin/posts/#{posts(:published).id}/test_email", "Send test to me"
   end
 
   test "a new post has nothing to preview yet" do
@@ -446,7 +458,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     owners(:bob).unsubscribe!
     sign_in
     get "/admin/owners/#{owners(:bob).id}"
-    assert_select "a", "Resubscribe"
+    assert_select "a[data-turbo-method=post][data-turbo-confirm]", "Resubscribe"
 
     post "/admin/owners/#{owners(:bob).id}/resubscribe"
     follow_redirect!
@@ -463,6 +475,15 @@ class AdminTest < ActionDispatch::IntegrationTest
     post "/admin/posts/#{posts(:published).id}/email"
     follow_redirect!
     assert_includes response.body, "Every owner has unsubscribed."
+  end
+
+  test "the post editor loads the markdown editor" do
+    sign_in
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_select "textarea.simplemde"
+    assert_select "script[src*='simplemde/simplemde']"
+    assert_select "link[rel=stylesheet][href*='simplemde/simplemde']"
   end
 
   def sign_in

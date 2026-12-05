@@ -33,8 +33,8 @@ Trestle.resource(:owners) do
       form_group :subscription, label: "Emails" do
         safe_join([
           content_tag(:p, "Unsubscribed #{owner.unsubscribed_at.to_fs(:email_sent)}. Posts aren't emailed to this owner.", class: "mb-2"),
-          link_to("Resubscribe", trestle.resubscribe_owners_admin_path(owner), method: :post, class: "btn btn-outline-primary btn-sm",
-            data: { confirm: "Start emailing posts to #{owner.email} again? Only do this if they asked." })
+          link_to("Resubscribe", trestle.resubscribe_owners_admin_path(owner), class: "btn btn-outline-primary btn-sm",
+            data: { turbo_method: :post, turbo_frame: "_top", turbo_confirm: "Start emailing posts to #{owner.email} again? Only do this if they asked." })
         ])
       end
     end

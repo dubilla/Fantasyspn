@@ -25,7 +25,7 @@ jobs:
       - name: Install system packages
         run: |
           apt-get update -qq
-          apt-get install --no-install-recommends -y imagemagick nodejs
+          apt-get install --no-install-recommends -y imagemagick
       - name: Install gems
         run: gem install -N bundler -v 4.0.20 && bundle install --jobs 4
       - name: Set up database

@@ -29,7 +29,8 @@
   .post-header-image {
     width: 380px;
   }
-}@media (min-width: 620px) {
+}
+@media (min-width: 620px) {
   .post-header-image {
     width: 540px;
   }
@@ -84,7 +85,4 @@
 }
 .subscription h2 {
   font-size: 1.6em;
-}
-.subscription .btn {
-  cursor: pointer;
 }
