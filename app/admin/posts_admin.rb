@@ -13,7 +13,9 @@ Trestle.resource(:posts) do
   end
 
   table do
-    column :title, link: true
+    column :title do |post|
+      safe_join([link_to(post.title, trestle.posts_admin_path(post)), (status_tag("Drafted by Claude", :secondary) if post.drafted_by_claude?)].compact, " ")
+    end
     column :season do |post|
       link_to post.season.name, trestle.posts_admin_index_path(season_id: post.season_id)
     end
@@ -33,6 +35,11 @@ Trestle.resource(:posts) do
 
   form do |post|
     tab :post do
+      if post.drafted_by_claude?
+        form_group :drafted_by, label: "Draft" do
+          safe_join([status_tag("Drafted by Claude", :secondary), " Give it a read in your own voice, add a header image, and publish when it's ready."])
+        end
+      end
       text_field :title
       collection_select :season_id, Season.newest_first, :id, :name
       datetime_field :published_at, help: "Times are in #{Time.zone.tzinfo.name.tr('_', ' ')} (#{Time.zone.now.strftime('%Z')})"
@@ -44,7 +51,7 @@ Trestle.resource(:posts) do
       else
         sends_on_save = !post.past_send_window? && post.published_at && !post.published_at.future?
         form_group :email, label: "Email", help: ("When checked, saving emails owners now." if sends_on_save) do
-          concat check_box(:email_owners, label: "Email to owners when published") unless post.past_send_window?
+          check_box(:email_owners, label: "Email to owners when published") unless post.past_send_window?
           if post.persisted? && Post.sendable.exists?(post.id)
             concat content_tag(:p, class: "mt-2 mb-0") {
               safe_join([

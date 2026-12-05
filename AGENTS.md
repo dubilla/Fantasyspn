@@ -90,6 +90,7 @@ The plan lives in `backlog.md` at the repo root. It's ignored by git, so it isn'
 - Seed admin: `commish@example.com` / `password` at `/admin`
 - Sent emails in development: `/letter_opener`
 - Send due posts: `bin/rails send_posts` (production runs it hourly on a Fly scheduled machine)
+- Drafts API: `POST /api/posts` with `Authorization: Bearer $DRAFTS_API_TOKEN` creates an unpublished draft marked as drafted by Claude and emails each administrator a link to it. Set the token with `fly secrets set DRAFTS_API_TOKEN=…`; with no token set, every request is refused.
 - Create an admin: `bin/rails admin:create EMAIL=… PASSWORD=…` (in production: `fly console`)
 - Deploy: merging to master deploys once tests pass (CI's `deploy` job runs `bin/deploy` with the `FLY_API_TOKEN` repo secret). To deploy by hand, run `bin/deploy`. It runs `fly deploy`, then creates the hourly `send_posts` machine or moves it to the new image. A failed send exits non-zero, so it shows up in `fly logs`.
 

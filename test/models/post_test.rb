@@ -26,4 +26,18 @@ class PostTest < ActiveSupport::TestCase
     assert_no_match(/#{Time.current.year}/, Time.current.to_fs(:email_sent))
     assert_match(/, #{Time.current.year - 1},/, 1.year.ago.to_fs(:email_sent))
   end
+
+  test "a draft written by Claude needs a title and content" do
+    post = posts(:claude_draft)
+    post.title = ""
+    post.content = ""
+
+    assert_not post.valid?
+    assert_includes post.errors[:title], "can't be blank"
+    assert_includes post.errors[:content], "can't be blank"
+  end
+
+  test "a hand-written post can be saved without a title" do
+    assert posts(:draft).update(title: "")
+  end
 end

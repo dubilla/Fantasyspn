@@ -3,6 +3,8 @@ class Post < ApplicationRecord
 
   belongs_to :season
 
+  validates :title, :content, presence: true, if: :drafted_by_claude?
+
   scope :published, -> { where("published_at <= ?", Time.current) }
   scope :unsent, -> { where(sent_at: nil) }
   scope :sendable, -> { published.unsent }
