@@ -7,5 +7,9 @@ Rails.application.routes.draw do
   post 'subscriptions/:token', to: 'subscriptions#destroy'
   resources :csp_reports, only: [:create]
 
+  namespace :api do
+    resources :posts, only: [:create]
+  end
+
   mount LetterOpenerWeb::Engine, at: '/letter_opener' if Rails.env.development?
 end
