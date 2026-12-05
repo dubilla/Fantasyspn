@@ -303,7 +303,127 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_equal ["alice@example.com"], ActionMailer::Base.deliveries.last.to
   end
 
+  test "commissioner previews a draft's email" do
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_response :success
+    assert_select ".email-preview-subject", "NBANHBL: Half-written draft"
+    assert_select "iframe[srcdoc*=?]", "Not ready."
+  end
+
+  test "an emailed post can still be previewed" do
+    sign_in
+    get "/admin/posts/#{posts(:sent).id}/preview"
+
+    assert_response :success
+    assert_select "iframe[srcdoc*=?]", "Team Alpha</strong>"
+  end
+
+  test "a saved post links to its preview and test send" do
+    sign_in
+    get "/admin/posts/#{posts(:published).id}"
+
+    assert_select "a[href=?]", "/admin/posts/#{posts(:published).id}/preview", "Preview email"
+    assert_select "a[data-method=post][href=?]", "/admin/posts/#{posts(:published).id}/test_email", "Send test to me"
+  end
+
+  test "a new post has nothing to preview yet" do
+    sign_in
+    get "/admin/posts/new"
+
+    assert_select "a", text: "Preview email", count: 0
+  end
+
+  test "commissioner sends a test to themselves without marking the post sent" do
+    sign_in
+
+    assert_emails 1 do
+      post "/admin/posts/#{posts(:draft).id}/test_email"
+    end
+    email = ActionMailer::Base.deliveries.last
+    assert_equal ["commish@example.com"], email.to
+    assert_equal "[Test] NBANHBL: Half-written draft", email.subject
+    assert_nil posts(:draft).reload.sent_at
+    follow_redirect!
+    assert_includes response.body, "Sent a test to commish@example.com"
+  end
+
+  test "a failed test send says so" do
+    sign_in
+
+    with_failing_delivery do
+      post "/admin/posts/#{posts(:published).id}/test_email"
+    end
+    follow_redirect!
+    assert_includes response.body, "Couldn&#39;t reach the email service"
+  end
+
+  test "preview and test send need a signed-in commissioner" do
+    get "/admin/posts/#{posts(:draft).id}/preview"
+    assert_redirected_to "/admin/login"
+
+    assert_no_emails do
+      post "/admin/posts/#{posts(:draft).id}/test_email"
+    end
+    assert_redirected_to "/admin/login"
+  end
+
+  test "the preview is sandboxed and styles are inlined like the sent email" do
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_select "iframe[sandbox='']"
+    srcdoc = css_select("iframe").first["srcdoc"]
+    assert_not_includes srcdoc, "<link"
+    assert_includes srcdoc, "style="
+  end
+
+  test "post content can't break out of the preview frame" do
+    posts(:draft).update!(title: %(Say "hi" <b>now</b>), content: %("></iframe><script>alert(1)</script>))
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_select "iframe", count: 1
+    assert_select "script", text: /alert/, count: 0
+    assert_not_includes css_select("iframe").first["srcdoc"], "<script"
+  end
+
+  test "an empty post with no owners can still be previewed" do
+    Owner.delete_all
+    posts(:draft).update!(content: nil)
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_response :success
+  end
+
+  test "a post with a header image previews it" do
+    posts(:draft).header_image.attach(io: file_fixture("header.png").open, filename: "header.png", content_type: "image/png")
+    sign_in
+    get "/admin/posts/#{posts(:draft).id}/preview"
+
+    assert_select "iframe[srcdoc*=?]", "<img"
+  end
+
   private
+
+  class FailingDelivery
+    def initialize(_settings); end
+
+    def deliver!(_mail)
+      raise Net::SMTPFatalError, "550 rejected"
+    end
+  end
+  ActionMailer::Base.add_delivery_method :failing, FailingDelivery
+
+  def with_failing_delivery
+    original = PostMailer.delivery_method
+    PostMailer.delivery_method = :failing
+    yield
+  ensure
+    PostMailer.delivery_method = original
+  end
 
   def sign_in
     post "/admin/login", params: { user: { email: "commish@example.com", password: "password" } }

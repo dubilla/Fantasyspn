@@ -15,6 +15,8 @@ module Fantasyspn
 
     config.time_zone = "Eastern Time (US & Canada)"
 
+    config.x.league_name = "NBANHBL"
+
     config.active_job.queue_adapter = :async
     config.active_storage.variant_processor = :mini_magick
     config.active_storage.web_image_content_types = %w[image/png image/jpeg image/gif]
