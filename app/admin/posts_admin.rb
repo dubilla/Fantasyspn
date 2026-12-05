@@ -49,8 +49,8 @@ Trestle.resource(:posts) do
             concat content_tag(:p, class: "mt-2 mb-0") {
               safe_join([
                 "Not emailed yet. ",
-                link_to("Email owners now", trestle.email_posts_admin_path(post), method: :post, class: "btn btn-outline-primary btn-sm",
-                  data: { confirm: "Email the saved version of this post to every owner now? Unsaved changes won't be included." })
+                link_to("Email owners now", trestle.email_posts_admin_path(post), class: "btn btn-outline-primary btn-sm",
+                  data: { turbo_method: :post, turbo_frame: "_top", turbo_confirm: "Email the saved version of this post to every owner now? Unsaved changes won't be included." })
               ])
             }
           end
@@ -59,10 +59,10 @@ Trestle.resource(:posts) do
       if post.persisted?
         form_group :check, label: "Check the email" do
           safe_join([
-            link_to("Preview email", trestle.preview_posts_admin_path(post), target: "_blank", rel: "noopener", class: "btn btn-outline-secondary btn-sm mr-2"),
-            link_to("Send test to me", trestle.test_email_posts_admin_path(post), method: :post, class: "btn btn-outline-secondary btn-sm",
-              data: { confirm: "Email the saved version of this post to you? Unsaved changes won't be included, and leaving this page discards them." }),
-            content_tag(:small, "Uses the saved version of this post. Save as a draft first to check new edits.", class: "form-text text-muted")
+            link_to("Preview email", trestle.preview_posts_admin_path(post), target: "_blank", rel: "noopener", class: "btn btn-outline-secondary btn-sm me-2"),
+            link_to("Send test to me", trestle.test_email_posts_admin_path(post), class: "btn btn-outline-secondary btn-sm",
+              data: { turbo_method: :post, turbo_frame: "_top", turbo_confirm: "Email the saved version of this post to you? Unsaved changes won't be included, and leaving this page discards them." }),
+            content_tag(:small, "Uses the saved version of this post. Save as a draft first to check new edits.", class: "form-text text-muted d-block")
           ])
         end
       end
@@ -80,13 +80,11 @@ Trestle.resource(:posts) do
 
   controller do
     def create
-      super
-      email_owners(from: Post.due) if instance.persisted?
+      super { email_owners(from: Post.due) if instance.persisted? }
     end
 
     def update
-      super
-      email_owners(from: Post.due) if instance.errors.empty?
+      super { email_owners(from: Post.due) if instance.errors.empty? }
     end
 
     def email

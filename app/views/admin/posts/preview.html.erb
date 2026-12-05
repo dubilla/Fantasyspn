@@ -3,7 +3,7 @@
 <% breadcrumb("Email preview") %>
 
 <% toolbar(:primary) do |t| %>
-  <%= link_to "Send test to me", trestle.test_email_posts_admin_path(instance), method: :post, class: "btn btn-primary", data: { confirm: "Email this post to you?" } %>
+  <%= link_to "Send test to me", trestle.test_email_posts_admin_path(instance), class: "btn btn-primary", data: { turbo_method: :post, turbo_frame: "_top", turbo_confirm: "Email this post to you?" } %>
 <% end %>
 
 <%= render layout: "layout" do %>

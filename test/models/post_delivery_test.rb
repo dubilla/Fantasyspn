@@ -53,4 +53,12 @@ class PostDeliveryTest < ActiveSupport::TestCase
     assert_no_emails { PostDelivery.new(posts(:published)).deliver }
     assert_nil posts(:published).reload.sent_at
   end
+
+  test "the delivered email has its styles inlined" do
+    PostDelivery.new(posts(:published)).deliver
+    html = ActionMailer::Base.deliveries.last.html_part.decoded
+
+    assert_match(/<h1[^>]* style="[^"]*font-size/, html)
+    assert_no_match(/<link[^>]*stylesheet/, html)
+  end
 end

@@ -9,9 +9,8 @@ WORKDIR /rails
 
 RUN gem install -N bundler -v 4.0.20
 
-# nodejs is the JS runtime ExecJS needs (autoprefixer-rails, via bootstrap).
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl imagemagick libjemalloc2 nodejs postgresql-client && \
+    apt-get install --no-install-recommends -y curl imagemagick libjemalloc2 postgresql-client && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 ENV BUNDLE_DEPLOYMENT="1" \

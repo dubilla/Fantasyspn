@@ -6,14 +6,12 @@ gem 'rails', '~> 8.1.4'
 # Use postgres as the database for Active Record
 gem 'pg', '~> 1.1'
 gem 'puma', '~> 6.4'
-# Use SCSS for stylesheets
-gem 'sass-rails', '~> 6.0'
-gem 'trestle', '~> 0.9.9'
+gem 'propshaft'
+gem 'trestle', '~> 0.10.1'
 gem 'trestle-simplemde'
-gem 'trestle-auth', '~> 0.4.4'
+gem 'trestle-auth', '~> 0.5.0'
 gem 'redcarpet'
 gem 'draper'
-gem 'bootstrap', '~> 4.6'
 gem 'bootsnap'
 gem 'aws-sdk-s3', '~> 1.48', require: false
 gem 'image_processing', '~> 1.2'

@@ -33,3 +33,6 @@ dump.rdb
 # Per-machine settings (e.g. PORT for bin/dev)
 /.env
 /.playwright-mcp
+
+# Locally precompiled assets
+/public/assets

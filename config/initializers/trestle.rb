@@ -242,6 +242,8 @@ Trestle.configure do |config|
   # }
 
   config.persistent_params << :season_id
+  config.hook(:stylesheets) { stylesheet_link_tag "simplemde/simplemde" }
+  config.hook(:javascripts) { javascript_include_tag "simplemde/simplemde" }
 
   config.hook("resource.index.header", if: -> { admin.admin_name == "posts" }) do
     render "admin/posts/season_filter"
