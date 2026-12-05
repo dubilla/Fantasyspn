@@ -1,0 +1,17 @@
+<% content_for(:title, "Email preview") %>
+<% breadcrumb(instance.title, admin.instance_path(instance)) %>
+<% breadcrumb("Email preview") %>
+
+<% toolbar(:primary) do |t| %>
+  <%= link_to "Send test to me", trestle.test_email_posts_admin_path(instance), method: :post, class: "btn btn-primary", data: { confirm: "Email this post to you?" } %>
+<% end %>
+
+<%= render layout: "layout" do %>
+  <dl class="row mb-3">
+    <dt class="col-sm-2">From</dt>
+    <dd class="col-sm-10"><%= @email.from.join(", ") %></dd>
+    <dt class="col-sm-2">Subject</dt>
+    <dd class="col-sm-10 email-preview-subject"><%= @email.subject %></dd>
+  </dl>
+  <iframe sandbox="" srcdoc="<%= @email.html_part.body.decoded %>" title="Email preview" class="w-100 border rounded" style="height: 75vh;"></iframe>
+<% end %>

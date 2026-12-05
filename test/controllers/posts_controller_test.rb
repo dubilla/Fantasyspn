@@ -62,4 +62,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "OK", response.body
   end
+
+  test "a post's page renders markdown without scripts" do
+    posts(:published).update!(content: "**Bold** <script>alert(1)</script>")
+    get post_path(posts(:published))
+
+    assert_select ".post-body strong", "Bold"
+    assert_select ".post-body script", false
+  end
 end

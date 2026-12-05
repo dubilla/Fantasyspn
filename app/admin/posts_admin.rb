@@ -56,6 +56,16 @@ Trestle.resource(:posts) do
           end
         end
       end
+      if post.persisted?
+        form_group :check, label: "Check the email" do
+          safe_join([
+            link_to("Preview email", trestle.preview_posts_admin_path(post), target: "_blank", rel: "noopener", class: "btn btn-outline-secondary btn-sm mr-2"),
+            link_to("Send test to me", trestle.test_email_posts_admin_path(post), method: :post, class: "btn btn-outline-secondary btn-sm",
+              data: { confirm: "Email the saved version of this post to you? Unsaved changes won't be included, and leaving this page discards them." }),
+            content_tag(:small, "Uses the saved version of this post. Save as a draft first to check new edits.", class: "form-text text-muted")
+          ])
+        end
+      end
       editor :content
       form_group :image do
         concat image_tag(Rails.application.routes.url_helpers.rails_blob_path(instance.header_image, only_path: true)) if instance.header_image.attached?
@@ -87,6 +97,26 @@ Trestle.resource(:posts) do
       redirect_to admin.instance_path(instance)
     end
 
+    def preview
+      load_instance
+      @email = PostMailer.with(post: instance, owner: Owner.order(:id).first || Owner.new(email: "owner@example.com")).new.message
+      Premailer::Rails::Hook.perform(@email)
+      render "preview"
+    end
+
+    def test_email
+      load_instance
+      email = PostMailer.with(post: instance, administrator: current_user).test_copy
+      begin
+        email.deliver_now
+        flash[:message] = flash_message("email.test", title: "Test sent", message: "Sent a test to #{current_user.email}.")
+      rescue StandardError => e
+        Rails.logger.error("Test email for post #{instance.id} failed: #{e.class}: #{e.message}")
+        flash[:error] = flash_message("email.test_failure", title: "Test not sent", message: "Couldn't reach the email service. Try again in a few minutes.")
+      end
+      redirect_to admin.instance_path(instance)
+    end
+
     private
 
     def email_owners(from:)
@@ -113,5 +143,7 @@ Trestle.resource(:posts) do
 
   routes do
     post :email, on: :member
+    get :preview, on: :member
+    post :test_email, on: :member
   end
 end

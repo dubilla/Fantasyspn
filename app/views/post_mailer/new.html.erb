@@ -4,6 +4,6 @@
     <%= image_tag @post.header_image.variant(resize_to_limit: [750, 450]), class: "post-header-image" %>
   <% end %>
   <section class="post-body">
-    <%= @post.content_html.html_safe %>
+    <%= @post.content_html %>
   </section>
 </article>
