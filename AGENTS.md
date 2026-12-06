@@ -91,7 +91,7 @@ The plan lives in `backlog.md` at the repo root. It's ignored by git, so it isn'
 - Sent emails in development: `/letter_opener`
 - Send due posts: `bin/rails send_posts` (production runs it hourly on a Fly scheduled machine)
 - Weekly wrapup: `script/wrapup/draft` drafts the finished week from ESPN, following the league's wrapup guide from the admin, and posts it to the drafts API (usage at the top of the file). On the mini, pm2 runs it Mondays at 7am: `pm2 start script/wrapup/ecosystem.config.js && pm2 save`
-- Drafts API: `GET`/`PATCH /api/league` (the wrapup guide; `script/wrapup/guide [FILE]` reads or replaces it) and `POST /api/posts` with `Authorization: Bearer $DRAFTS_API_TOKEN` (set with `fly secrets set`)
+- Drafts API: `GET`/`PATCH /api/league` (the wrapup guide; `script/wrapup/guide [FILE]` reads or replaces it), `POST /api/posts` and `POST /api/drafting_failures` (emails the commissioner why a scheduled draft failed), all with `Authorization: Bearer $DRAFTS_API_TOKEN` (set with `fly secrets set`)
 - Create an admin: `bin/rails admin:create EMAIL=… PASSWORD=…` (in production: `fly console`)
 - Deploy: merging to master deploys once tests pass (CI's `deploy` job runs `bin/deploy` with the `FLY_API_TOKEN` repo secret). To deploy by hand, run `bin/deploy`. It runs `fly deploy`, then creates the hourly `send_posts` machine or moves it to the new image. A failed send exits non-zero, so it shows up in `fly logs`.
 

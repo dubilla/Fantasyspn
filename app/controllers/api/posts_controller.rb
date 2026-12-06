@@ -19,7 +19,8 @@ module Api
         return
       end
 
-      render json: { id: post.id, admin_url: admin_url(post), commissioner_emailed: notify_commissioners(post) }, status: :created
+      emailed = notify_commissioners("Draft-ready for post #{post.id}") { |administrator| DraftMailer.with(post: post, administrator: administrator).ready }
+      render json: { id: post.id, admin_url: admin_url(post), commissioner_emailed: emailed }, status: :created
     end
 
     private
@@ -30,17 +31,6 @@ module Api
 
     def admin_url(post)
       trestle.posts_admin_url(post, **ActionMailer::Base.default_url_options)
-    end
-
-    def notify_commissioners(post)
-      results = Administrator.find_each.map do |administrator|
-        DraftMailer.with(post: post, administrator: administrator).ready.deliver_now
-        true
-      rescue StandardError => e
-        Rails.logger.error("Draft-ready email for post #{post.id} to administrator #{administrator.id} failed: #{e.class}: #{e.message}")
-        false
-      end
-      results.any? && results.all?
     end
   end
 end

@@ -26,6 +26,12 @@ module Wrapup
       send_request(request)
     end
 
+    def report_failure(message:)
+      request = Net::HTTP::Post.new(URI.join(@url, "/api/drafting_failures"), headers.merge("Content-Type" => "application/json"))
+      request.body = JSON.generate(failure: { message: Wrapup.utf8(message) })
+      send_request(request)
+    end
+
     private
 
     def headers = { "Authorization" => "Bearer #{@token}" }

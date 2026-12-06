@@ -5,6 +5,7 @@ require "net/http"
 module Wrapup
   class Espn
     class Error < StandardError; end
+    class AuthError < Error; end
 
     HOST = "https://lm-api-reads.fantasy.espn.com"
 
@@ -56,7 +57,8 @@ module Wrapup
       request["User-Agent"] = "Mozilla/5.0"
       request["x-fantasy-filter"] = JSON.generate(filter) if filter
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 15, read_timeout: 60) { |http| http.request(request) }
-      raise Error, "ESPN returned #{response.code}#{' (cookies expired?)' if response.code == '401'}" unless response.is_a?(Net::HTTPSuccess)
+      raise AuthError, "ESPN returned #{response.code}: the ESPN_S2 and ESPN_SWID cookies have probably expired" if %w[401 403].include?(response.code)
+      raise Error, "ESPN returned #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
       JSON.parse(response.body)
     rescue SocketError, Timeout::Error, SystemCallError, OpenSSL::SSL::SSLError => e

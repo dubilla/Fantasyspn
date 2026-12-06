@@ -46,7 +46,7 @@ bin/rails admin:create EMAIL=… PASSWORD=…
 
 ## Weekly wrapup
 
-`script/wrapup/draft` drafts last week's wrapup from ESPN's data, following the wrapup guide kept in the admin, and saves it as a draft post for the commissioner to edit. Its usage and the settings it reads are at the top of the file. On the mini, pm2 runs it on Mondays at 7am:
+`script/wrapup/draft` drafts last week's wrapup from ESPN's data, following the wrapup guide kept in the admin, and saves it as a draft post for the commissioner to edit. If a finished week can't be drafted, the commissioner gets an email saying why. Its usage and the settings it reads are at the top of the file. On the mini, pm2 runs it on Mondays at 7am:
 
 ```sh
 pm2 start script/wrapup/ecosystem.config.js && pm2 save
@@ -60,3 +60,4 @@ Requests send `Authorization: Bearer $DRAFTS_API_TOKEN`.
 
 - `GET /api/league` and `PATCH /api/league`: read and replace the wrapup guide
 - `POST /api/posts`: save a draft post and email the commissioner a link to it
+- `POST /api/drafting_failures`: email the commissioner why this week's wrapup couldn't be drafted

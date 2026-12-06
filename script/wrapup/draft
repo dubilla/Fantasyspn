@@ -5,7 +5,8 @@
 #   script/wrapup/draft --dry-run       draft without posting
 #   script/wrapup/draft --week N        draft week N
 #   script/wrapup/draft --from DIR      draft from ESPN responses saved by an earlier run
-#   script/wrapup/draft --scheduled     Mondays only: wait up to 3 hours for last week to be final, retrying failures
+#   script/wrapup/draft --scheduled     Mondays only: wait up to 3 hours for last week to be final, retrying failures,
+#                                       and email the commissioner if a finished week can't be drafted
 #
 # The league's guide comes from the admin, through the drafts API.
 # Reads ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, DRAFTS_API_URL, DRAFTS_API_TOKEN, LLM_COMMAND and
@@ -19,6 +20,7 @@ RETRY_EVERY = 30 * 60
 ATTEMPTS = 7
 
 class SetupError < StandardError; end
+Problem = Struct.new(:message, :alarm)
 
 def env!(key) = Wrapup.env!(key)
 
@@ -66,7 +68,7 @@ def write_draft(facts, dir)
   unverified.empty? ? draft : "> Numbers to check: #{unverified.join(', ')}\n\n#{draft}"
 end
 
-# Returns nil when done, or a message when the week isn't ready yet.
+# Returns nil when done, or a Problem when there's nothing to draft yet. An alarm is worth emailing about.
 def run(options, today)
   if options[:from]
     responses = options[:from]
@@ -75,8 +77,13 @@ def run(options, today)
   else
     espn = Wrapup::Espn.new(league_id: env!("ESPN_LEAGUE_ID"), season: season(today), espn_s2: env!("ESPN_S2"), swid: env!("ESPN_SWID"))
     league = espn.league
-    week = options[:week] || Wrapup.latest_final_week(league) or return "No finished weeks yet"
-    return "Week #{week} isn't final yet" if options[:scheduled] && !Wrapup.ended_yesterday?(league, espn.boxscores(week))
+    week = options[:week] || Wrapup.latest_final_week(league)
+    if options[:scheduled]
+      pending = Wrapup.unfinalised_week(league)
+      return Problem.new("Week #{pending} is over, but ESPN hasn't made it final", true) if pending
+      return Problem.new("No matchup period ended yesterday", false) unless week && Wrapup.ended_yesterday?(league, espn.boxscores(week))
+    end
+    return Problem.new("No finished weeks yet", false) unless week
 
     dir = File.join(ROOT, "tmp", "wrapups", "#{season(today)}-week-#{week}")
     responses = File.join(dir, "espn")
@@ -112,19 +119,41 @@ if options[:scheduled] && !today.monday?
   exit 0
 end
 
+def report(message)
+  3.times do |i|
+    result = drafts_api.report_failure(message: message)
+    log(result["commissioner_emailed"] ? "Emailed the commissioner" : "Reported the failure, but not every commissioner email went out")
+    return
+  rescue StandardError => e
+    warn "[#{Time.now.strftime('%F %T')}] Couldn't report the failure: #{e.message}"
+    sleep 30 if i < 2
+  end
+end
+
+def give_up(message, scheduled)
+  warn "[#{Time.now.strftime('%F %T')}] #{message}"
+  report(message) if scheduled
+  exit 1
+end
+
 attempts = options[:scheduled] ? ATTEMPTS : 1
 attempts.times do |i|
   problem = begin
     run(options, today)
-  rescue SetupError => e
-    warn "[#{Time.now.strftime('%F %T')}] #{e.message}"
-    exit 1
+  rescue SetupError, Wrapup::Espn::AuthError, KeyError => e
+    give_up(e.message, options[:scheduled])
   rescue StandardError => e
-    "#{e.class.name.split('::').last}: #{e.message}"
+    Problem.new(e.class.name.start_with?("Wrapup::") ? e.message : "#{e.class.name}: #{e.message}", true)
   end
   exit 0 unless problem
 
-  warn "[#{Time.now.strftime('%F %T')}] #{problem}"
-  exit 1 if i == attempts - 1
+  if i == attempts - 1
+    if options[:scheduled] && !problem.alarm
+      log problem.message
+      exit 0
+    end
+    give_up(attempts > 1 ? "#{problem.message} (gave up after #{attempts} tries over #{(attempts - 1) * RETRY_EVERY / 3600} hours)" : problem.message, options[:scheduled])
+  end
+  warn "[#{Time.now.strftime('%F %T')}] #{problem.message}"
   sleep RETRY_EVERY
 end
