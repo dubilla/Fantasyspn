@@ -20,23 +20,7 @@ ATTEMPTS = 7
 
 class SetupError < StandardError; end
 
-def load_env
-  path = File.join(ROOT, ".env")
-  return unless File.exist?(path)
-
-  File.foreach(path) do |line|
-    next if line.strip.empty? || line.start_with?("#")
-
-    key, value = line.strip.delete_prefix("export ").split("=", 2)
-    value = value.to_s
-    value = value[1..-2] if value.length >= 2 && value[0] == value[-1] && %w[" '].include?(value[0])
-    ENV[key] ||= value if key
-  end
-end
-
-def env!(key)
-  ENV.fetch(key) { raise KeyError, "Missing #{key} in the environment or .env" }
-end
+def env!(key) = Wrapup.env!(key)
 
 def log(message) = puts("[#{Time.now.strftime('%F %T')}] #{message}")
 
@@ -121,7 +105,7 @@ OptionParser.new do |o|
   o.on("--scheduled") { options[:scheduled] = true }
 end.parse!
 
-load_env
+Wrapup.load_env(File.join(ROOT, ".env"))
 today = Date.today
 if options[:scheduled] && !today.monday?
   log "Runs on Mondays"

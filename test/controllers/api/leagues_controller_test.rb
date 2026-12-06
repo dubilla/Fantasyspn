@@ -28,4 +28,20 @@ class Api::LeaguesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
+
+  test "updates the league's wrapup guide" do
+    patch "/api/league", params: { league: { wrapup_guide: "Lead with Sunday.", name: "Renamed" } }, headers: { "Authorization" => "Bearer #{TOKEN}" }, as: :json
+
+    assert_response :success
+    assert_equal "Lead with Sunday.", leagues(:nbanhbl).reload.wrapup_guide
+    assert_equal "NBANHBL", leagues(:nbanhbl).name
+    assert_equal "Lead with Sunday.", response.parsed_body["wrapup_guide"]
+  end
+
+  test "an update needs the token" do
+    patch "/api/league", params: { league: { wrapup_guide: "Lead with Sunday." } }, as: :json
+
+    assert_response :unauthorized
+    assert_equal "Three featured games, then everyone else.", leagues(:nbanhbl).reload.wrapup_guide
+  end
 end

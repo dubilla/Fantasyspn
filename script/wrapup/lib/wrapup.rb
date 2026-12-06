@@ -2,6 +2,23 @@ require "date"
 require "json"
 
 module Wrapup
+  def self.load_env(path)
+    return unless File.exist?(path)
+
+    File.foreach(path) do |line|
+      next if line.strip.empty? || line.start_with?("#")
+
+      key, value = line.strip.delete_prefix("export ").split("=", 2)
+      value = value.to_s
+      value = value[1..-2] if value.length >= 2 && value[0] == value[-1] && %w[" '].include?(value[0])
+      ENV[key] ||= value if key
+    end
+  end
+
+  def self.env!(key)
+    ENV.fetch(key) { raise KeyError, "Missing #{key} in the environment or .env" }
+  end
+
   def self.scoring_periods(box)
     box.fetch("schedule").flat_map { |m| %w[home away].flat_map { |side| (m.dig(side, "pointsByScoringPeriod") || {}).keys } }.map(&:to_i).uniq.sort
   end
