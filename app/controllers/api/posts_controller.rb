@@ -1,9 +1,5 @@
 module Api
-  class PostsController < ActionController::API
-    include ActionController::HttpAuthentication::Token::ControllerMethods
-
-    before_action :authenticate
-
+  class PostsController < BaseController
     def create
       season = Season.current
       unless season
@@ -34,14 +30,6 @@ module Api
 
     def admin_url(post)
       trestle.posts_admin_url(post, **ActionMailer::Base.default_url_options)
-    end
-
-    def authenticate
-      expected = ENV["DRAFTS_API_TOKEN"].to_s
-      authenticated = authenticate_with_http_token do |token|
-        expected.present? && ActiveSupport::SecurityUtils.secure_compare(token, expected)
-      end
-      head :unauthorized unless authenticated
     end
 
     def notify_commissioners(post)

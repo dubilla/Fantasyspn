@@ -7,6 +7,7 @@
 #   script/wrapup/draft --from DIR      draft from ESPN responses saved by an earlier run
 #   script/wrapup/draft --scheduled     Mondays only: wait up to 3 hours for last week to be final, retrying failures
 #
+# The league's guide comes from the admin, through the drafts API.
 # Reads ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, DRAFTS_API_URL, DRAFTS_API_TOKEN, LLM_COMMAND and
 # WRAPUP_EXAMPLES_DIR from the environment or the repo's .env.
 
@@ -16,6 +17,8 @@ require_relative "lib/wrapup"
 ROOT = File.expand_path("../..", __dir__)
 RETRY_EVERY = 30 * 60
 ATTEMPTS = 7
+
+class SetupError < StandardError; end
 
 def load_env
   path = File.join(ROOT, ".env")
@@ -50,9 +53,18 @@ def examples(week)
   end
 end
 
+def drafts_api = Wrapup::DraftsApi.new(url: env!("DRAFTS_API_URL"), token: env!("DRAFTS_API_TOKEN"))
+
+def wrapup_guide
+  league_guide = drafts_api.league["wrapup_guide"].to_s.strip
+  raise SetupError, "Add a wrapup guide to the league in the admin" if league_guide.empty?
+
+  "#{File.read(File.join(__dir__, 'format.md'))}\n# League guide\n\n#{league_guide}\n"
+end
+
 def write_draft(facts, dir)
-  guide = File.read(File.join(__dir__, "format.md"))
-  check = Wrapup::NumberCheck.new(facts, fixed_text: guide.scan(/\*(?:THE|The) [^*]+Award\*/).join(" "))
+  guide = wrapup_guide
+  check = Wrapup::NumberCheck.new(facts, fixed_text: Wrapup::NumberCheck.nicknames(guide))
   writer = Wrapup::Writer.new(command: env!("LLM_COMMAND"), guide: guide, examples: examples(facts["week"]))
 
   log "Writing the draft"
@@ -95,7 +107,7 @@ def run(options, today)
   log "Draft saved to #{File.join(dir, 'draft.md')}"
   return nil if options[:dry_run]
 
-  result = Wrapup::DraftsApi.new(url: env!("DRAFTS_API_URL"), token: env!("DRAFTS_API_TOKEN")).create(title: "Week #{week} Wrapup", content: draft)
+  result = drafts_api.create(title: "Week #{week} Wrapup", content: draft)
   File.write(File.join(dir, "posted.json"), JSON.pretty_generate(result))
   log "#{result['duplicate'] ? 'Already drafted, left as is' : 'Posted'}: #{result['admin_url']}"
   nil
@@ -120,6 +132,9 @@ attempts = options[:scheduled] ? ATTEMPTS : 1
 attempts.times do |i|
   problem = begin
     run(options, today)
+  rescue SetupError => e
+    warn "[#{Time.now.strftime('%F %T')}] #{e.message}"
+    exit 1
   rescue StandardError => e
     "#{e.class.name.split('::').last}: #{e.message}"
   end

@@ -1,6 +1,6 @@
 <section class="subscription">
   <% if @owner.subscribed? %>
-    <h2>Stop getting <%= Rails.configuration.x.league_name %> emails?</h2>
+    <h2>Stop getting <%= League.current.name %> emails?</h2>
     <p>Posts won't be emailed to <strong><%= @owner.email %></strong> anymore. They'll still be here on the site.</p>
     <%= button_to "Unsubscribe", subscription_path(params[:token]), method: :delete, class: "btn btn-dark" %>
   <% else %>

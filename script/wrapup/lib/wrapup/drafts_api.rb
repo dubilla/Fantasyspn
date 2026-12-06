@@ -6,14 +6,27 @@ module Wrapup
     class Error < StandardError; end
 
     def initialize(url:, token:)
-      @uri = URI.join(url, "/api/posts")
+      @url = url
       @token = token
     end
 
+    def league
+      send_request(Net::HTTP::Get.new(URI.join(@url, "/api/league"), headers))
+    end
+
     def create(title:, content:)
-      request = Net::HTTP::Post.new(@uri, "Content-Type" => "application/json", "Authorization" => "Bearer #{@token}")
+      request = Net::HTTP::Post.new(URI.join(@url, "/api/posts"), headers.merge("Content-Type" => "application/json"))
       request.body = JSON.generate(post: { title: title, content: content })
-      response = Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", open_timeout: 30, read_timeout: 180) { |http| http.request(request) }
+      send_request(request)
+    end
+
+    private
+
+    def headers = { "Authorization" => "Bearer #{@token}" }
+
+    def send_request(request)
+      uri = request.uri
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 30, read_timeout: 180) { |http| http.request(request) }
       raise Error, "Drafts API returned #{response.code}: #{response.body.to_s[0, 300]}" unless response.is_a?(Net::HTTPSuccess)
 
       JSON.parse(response.body)
