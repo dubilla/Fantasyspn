@@ -14,6 +14,12 @@ module Wrapup
       send_request(Net::HTTP::Get.new(URI.join(@url, "/api/league"), headers))
     end
 
+    def update_league(wrapup_guide:)
+      request = Net::HTTP::Patch.new(URI.join(@url, "/api/league"), headers.merge("Content-Type" => "application/json"))
+      request.body = JSON.generate(league: { wrapup_guide: wrapup_guide })
+      send_request(request)
+    end
+
     def create(title:, content:)
       request = Net::HTTP::Post.new(URI.join(@url, "/api/posts"), headers.merge("Content-Type" => "application/json"))
       request.body = JSON.generate(post: { title: title, content: content })

@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# Reads or replaces the league's wrapup guide through the drafts API.
+#
+#   script/wrapup/guide          print the guide
+#   script/wrapup/guide FILE     replace the guide with FILE
+
+require_relative "lib/wrapup"
+
+Wrapup.load_env(File.expand_path("../../.env", __dir__))
+api = Wrapup::DraftsApi.new(url: Wrapup.env!("DRAFTS_API_URL"), token: Wrapup.env!("DRAFTS_API_TOKEN"))
+league = ARGV.empty? ? api.league : api.update_league(wrapup_guide: File.read(ARGV.first))
+puts league.fetch("wrapup_guide")
