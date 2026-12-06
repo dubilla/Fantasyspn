@@ -19,6 +19,15 @@ class WrapupFactsTest < Minitest::Test
     assert_equal 37, alpha["bench_points"]
   end
 
+  def test_skips_days_espn_scored_zero
+    box = EspnData.box
+    box["schedule"][0]["away"] = EspnData.side(1).merge("totalPoints" => 40.0, "pointsByScoringPeriod" => { "10" => 40.0, "11" => 0.0 })
+    alpha = EspnData.facts(box: box).to_h["matchups"].find { |m| m["away"]["team"] == "Team Alpha" }["away"]
+
+    assert_equal 40, alpha["score"]
+    assert_equal 1, alpha["games_played"]
+  end
+
   def test_days_carry_weekdays_from_the_fetch_date
     assert_equal [[1, "2026-11-22", "Sunday"], [2, "2026-11-23", "Monday"]], @facts["days"].map { |d| d.values_at("day", "date", "weekday") }
   end
