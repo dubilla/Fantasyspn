@@ -81,6 +81,7 @@ module Wrapup
       @single_games = []
       @names = {}
 
+      active = Hash.new { |h, k| h[k] = [] }
       @rosters.each do |sp, data|
         data.fetch("teams").each do |team|
           team.dig("roster", "entries").to_a.each do |entry|
@@ -93,10 +94,17 @@ module Wrapup
             if INACTIVE_SLOTS.include?(entry["lineupSlotId"])
               @bench[team["id"]] += points
             else
-              tally_player(team["id"], player, sp, points)
+              active[[team["id"], sp]] << [player, points]
             end
           end
         end
+      end
+
+      espn_daily = daily_points
+      active.each do |(team_id, sp), rows|
+        next if espn_daily.dig(team_id, sp)&.zero?
+
+        rows.each { |player, points| tally_player(team_id, player, sp, points) }
       end
 
       verify_totals
@@ -110,6 +118,16 @@ module Wrapup
       @daily[team_id][sp] += points
       @games[team_id] += 1
       @single_games << { player: player["fullName"], team_id: team_id, points: points, sp: sp }
+    end
+
+    def daily_points
+      @box.fetch("schedule").each_with_object({}) do |m, out|
+        %w[home away].each do |side|
+          next unless m[side]
+
+          out[m.dig(side, "teamId")] = m.dig(side, "pointsByScoringPeriod").to_h.to_h { |sp, pts| [sp.to_i, pts.to_f] }
+        end
+      end
     end
 
     def verify_totals
