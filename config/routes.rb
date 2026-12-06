@@ -9,6 +9,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :posts, only: [:create]
+    resources :drafting_failures, only: [:create]
     resource :league, only: [:show, :update]
   end
 

@@ -28,6 +28,18 @@ module Wrapup
           .select { |_, games| games.none? { |m| m["winner"] == "UNDECIDED" } }.keys.max
   end
 
+  # The week before ESPN's current one, when it's over but not yet final.
+  def self.unfinalised_week(league)
+    return nil if league.dig("status", "isActive") == false
+
+    week = league.dig("status", "currentMatchupPeriod").to_i - 1
+    week if week > (latest_final_week(league) || 0)
+  end
+
+  def self.utf8(text)
+    text.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+  end
+
   def self.ended_yesterday?(league, box)
     latest = league.dig("status", "latestScoringPeriod")
     last = scoring_periods(box).max
