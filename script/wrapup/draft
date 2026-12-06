@@ -1,0 +1,131 @@
+#!/usr/bin/env ruby
+# Drafts the weekly wrapup for the latest finished week and posts it to the app as a draft.
+#
+#   script/wrapup/draft                 draft the latest finished week and post it
+#   script/wrapup/draft --dry-run       draft without posting
+#   script/wrapup/draft --week N        draft week N
+#   script/wrapup/draft --from DIR      draft from ESPN responses saved by an earlier run
+#   script/wrapup/draft --scheduled     Mondays only: wait up to 3 hours for last week to be final, retrying failures
+#
+# Reads ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, DRAFTS_API_URL, DRAFTS_API_TOKEN, LLM_COMMAND and
+# WRAPUP_EXAMPLES_DIR from the environment or the repo's .env.
+
+require "optparse"
+require_relative "lib/wrapup"
+
+ROOT = File.expand_path("../..", __dir__)
+RETRY_EVERY = 30 * 60
+ATTEMPTS = 7
+
+def load_env
+  path = File.join(ROOT, ".env")
+  return unless File.exist?(path)
+
+  File.foreach(path) do |line|
+    next if line.strip.empty? || line.start_with?("#")
+
+    key, value = line.strip.delete_prefix("export ").split("=", 2)
+    value = value.to_s
+    value = value[1..-2] if value.length >= 2 && value[0] == value[-1] && %w[" '].include?(value[0])
+    ENV[key] ||= value if key
+  end
+end
+
+def env!(key)
+  ENV.fetch(key) { raise KeyError, "Missing #{key} in the environment or .env" }
+end
+
+def log(message) = puts("[#{Time.now.strftime('%F %T')}] #{message}")
+
+def season(today) = ENV.fetch("ESPN_SEASON") { today.month >= 7 ? today.year + 1 : today.year }.to_i
+
+def examples(week)
+  dir = ENV["WRAPUP_EXAMPLES_DIR"].to_s
+  return [] if dir.empty? || !Dir.exist?(dir)
+
+  Dir[File.join(dir, "*.rtf")].sort_by { |f| (File.basename(f)[/\d+/].to_i - week).abs }.first(3).map do |file|
+    text = IO.popen(["textutil", "-convert", "txt", "-stdout", file], &:read)
+    text = text.gsub(%r{\[image\].*?\[/image\]}, "").gsub(/^.*Smack Talk.*\n.*\n?/, "")
+    [File.basename(file, ".rtf"), text]
+  end
+end
+
+def write_draft(facts, dir)
+  guide = File.read(File.join(__dir__, "format.md"))
+  check = Wrapup::NumberCheck.new(facts, fixed_text: guide.scan(/\*(?:THE|The) [^*]+Award\*/).join(" "))
+  writer = Wrapup::Writer.new(command: env!("LLM_COMMAND"), guide: guide, examples: examples(facts["week"]))
+
+  log "Writing the draft"
+  draft = writer.draft(facts)
+  unverified = check.unverified(draft)
+  unless unverified.empty?
+    log "Numbers not in the facts sheet: #{unverified.join(', ')}. Revising"
+    File.write(File.join(dir, "draft-first.md"), draft)
+    revised = writer.revise(facts, draft, unverified)
+    if revised.length >= draft.length / 2
+      draft = revised
+      unverified = check.unverified(draft)
+    end
+  end
+  unverified.empty? ? draft : "> Numbers to check: #{unverified.join(', ')}\n\n#{draft}"
+end
+
+# Returns nil when done, or a message when the week isn't ready yet.
+def run(options, today)
+  if options[:from]
+    responses = options[:from]
+    week = JSON.parse(File.read(File.join(responses, "meta.json"))).fetch("period")
+    dir = File.expand_path("..", responses)
+  else
+    espn = Wrapup::Espn.new(league_id: env!("ESPN_LEAGUE_ID"), season: season(today), espn_s2: env!("ESPN_S2"), swid: env!("ESPN_SWID"))
+    league = espn.league
+    week = options[:week] || Wrapup.latest_final_week(league) or return "No finished weeks yet"
+    return "Week #{week} isn't final yet" if options[:scheduled] && !Wrapup.ended_yesterday?(league, espn.boxscores(week))
+
+    dir = File.join(ROOT, "tmp", "wrapups", "#{season(today)}-week-#{week}")
+    responses = File.join(dir, "espn")
+    log "Fetching week #{week} from ESPN"
+    espn.save(responses, period: week, fetched_on: today)
+  end
+
+  facts = Wrapup::Facts.from_dir(responses).to_h
+  File.write(File.join(dir, "facts.json"), JSON.pretty_generate(facts))
+  draft = write_draft(facts, dir)
+  File.write(File.join(dir, "draft.md"), draft)
+  log "Draft saved to #{File.join(dir, 'draft.md')}"
+  return nil if options[:dry_run]
+
+  result = Wrapup::DraftsApi.new(url: env!("DRAFTS_API_URL"), token: env!("DRAFTS_API_TOKEN")).create(title: "Week #{week} Wrapup", content: draft)
+  File.write(File.join(dir, "posted.json"), JSON.pretty_generate(result))
+  log "#{result['duplicate'] ? 'Already drafted, left as is' : 'Posted'}: #{result['admin_url']}"
+  nil
+end
+
+options = {}
+OptionParser.new do |o|
+  o.on("--dry-run") { options[:dry_run] = true }
+  o.on("--from DIR") { |dir| options[:from] = File.expand_path(dir) }
+  o.on("--week N", Integer) { |n| options[:week] = n }
+  o.on("--scheduled") { options[:scheduled] = true }
+end.parse!
+
+load_env
+today = Date.today
+if options[:scheduled] && !today.monday?
+  log "Runs on Mondays"
+  exit 0
+end
+
+attempts = options[:scheduled] ? ATTEMPTS : 1
+attempts.times do |i|
+  problem = begin
+    run(options, today)
+  rescue StandardError => e
+    "#{e.class.name.split('::').last}: #{e.message}"
+  end
+  exit 0 unless problem
+
+  warn "[#{Time.now.strftime('%F %T')}] #{problem}"
+  exit 1 if i == attempts - 1
+  sleep RETRY_EVERY
+end
