@@ -1,7 +1,6 @@
 source 'https://rubygems.org'
 ruby "4.0.10"
 
-# Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
 gem 'rails', '~> 8.1.4'
 # Use postgres as the database for Active Record
 gem 'pg', '~> 1.1'
@@ -17,29 +16,11 @@ gem 'aws-sdk-s3', '~> 1.48', require: false
 gem 'image_processing', '~> 1.2'
 gem 'mini_magick', '~> 5.1'
 gem 'premailer-rails'
-gem 'nokogiri'
-# json 3 breaks ActiveSupport 7.2's JSON encoding
-gem 'json', '~> 2.7'
-
-# Use ActiveModel has_secure_password
-# gem 'bcrypt', '~> 3.1.7'
-
-# Use Unicorn as the app server
-# gem 'unicorn'
-
-# Use Capistrano for deployment
-# gem 'capistrano-rails', group: :development
-
-group :development, :test do
-  # Call 'byebug' anywhere in the code to stop execution and get a debugger console
-  gem 'byebug'
-end
 
 group :development do
   # Access an IRB console on exception pages or by using <%= console %> in views
   gem 'web-console', '>= 4.1'
 
-  gem 'listen'
   gem 'letter_opener_web', '~> 2.0'
 end
 
