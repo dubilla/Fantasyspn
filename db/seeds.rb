@@ -15,6 +15,14 @@ end
   Owner.find_or_initialize_by(email: email).update!(name: name, team_name: team_name)
 end
 
+(League.first || League.new).update!(name: "NBANHBL", wrapup_guide: <<~GUIDE)
+  Voice: a commissioner writing for friends, wry and specific.
+
+  1. An italic caption line about one team or GM.
+  2. Three featured games, one paragraph each. Name two to four days per game, usually Sunday plus the big swings.
+  3. "Around the rest of the league": one sentence per other game.
+GUIDE
+
 last_season = Season.find_or_create_by!(start_year: 2024) { |season| season.name = "2024–25" }
 this_season = Season.find_or_create_by!(start_year: 2025) { |season| season.name = "2025–26" }
 

@@ -16,6 +16,6 @@ class PostMailer < ApplicationMailer
   end
 
   def self.subject_for(post)
-    "#{Rails.configuration.x.league_name}: #{post.title}"
+    "#{League.current.name}: #{post.title}"
   end
 end

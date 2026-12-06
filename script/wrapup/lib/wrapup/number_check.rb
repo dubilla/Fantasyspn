@@ -4,6 +4,8 @@ module Wrapup
   class NumberCheck
     NUMBER = /(?<![\w.$])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w.$])\d+(?:\.\d+)?(?!\.?\d)(?!(?!st|nd|rd|th)[a-z])/i
 
+    def self.nicknames(guide) = guide.scan(/\b[A-Z][\w.]* "[^"\n]+" [A-Z]/).join(" ")
+
     def initialize(facts, fixed_text: "")
       @allowed = Set.new
       fixed_text.scan(/\d{1,3}(?:,\d{3})+|\d+/).each { |n| @allowed << n.delete(",") }

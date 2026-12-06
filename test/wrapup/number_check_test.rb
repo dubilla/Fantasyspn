@@ -36,4 +36,13 @@ class WrapupNumberCheckTest < Minitest::Test
   def test_small_counts_ordinals_and_fixed_text_pass
     assert_empty @check.unverified("1. Team Alpha (+1)\n2nd place, 3 games, Wilt \"20,000 Women\" Chamberlain")
   end
+
+  def test_nicknames_in_the_guide_are_allowed_however_they_are_formatted
+    guide = <<~GUIDE
+      - **The Wilt "20,000 Women" Chamberlain Award**: Team - 847 points
+      - Frame scores: "a 42 point day"
+    GUIDE
+
+    assert_equal 'Wilt "20,000 Women" C', Wrapup::NumberCheck.nicknames(guide)
+  end
 end

@@ -11,14 +11,11 @@ class PostMailerTest < ActionMailer::TestCase
     assert_includes email.html_part.body.to_s, "Three trades went through."
   end
 
-  test "the subject uses the league name from config" do
-    original = Rails.configuration.x.league_name
-    Rails.configuration.x.league_name = "Dynasty League"
+  test "the subject uses the league's name" do
+    leagues(:nbanhbl).update!(name: "Dynasty League")
     email = PostMailer.with(post: posts(:published), owner: owners(:alice)).new
 
     assert_equal "Dynasty League: Trade Deadline Recap", email.subject
-  ensure
-    Rails.configuration.x.league_name = original
   end
 
   test "a test copy goes to the administrator, marked as a test" do

@@ -42,6 +42,28 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Agent draft"
   end
 
+  test "commissioner edits the league's wrapup guide" do
+    sign_in
+    get "/admin/league"
+
+    assert_response :success
+    assert_includes response.body, "Three featured games, then everyone else."
+
+    assert_not_includes response.body, "Delete"
+
+    patch "/admin/league", params: { league: { name: "NBANHBL", wrapup_guide: "Lead with Sunday." } }
+
+    assert_redirected_to "/admin/league"
+    assert_equal "Lead with Sunday.", leagues(:nbanhbl).reload.wrapup_guide
+  end
+
+  test "the league can't be added or deleted from the admin" do
+    sign_in
+
+    assert_raises(ActionController::RoutingError) { post "/admin/league", params: { league: { name: "Second League" } } }
+    assert_raises(ActionController::RoutingError) { delete "/admin/league" }
+  end
+
   test "posts can be filtered by season" do
     sign_in
     get "/admin/posts", params: { season_id: seasons(:last_season).id }

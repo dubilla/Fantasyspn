@@ -9,6 +9,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :posts, only: [:create]
+    resource :league, only: [:show]
   end
 
   mount LetterOpenerWeb::Engine, at: '/letter_opener' if Rails.env.development?
