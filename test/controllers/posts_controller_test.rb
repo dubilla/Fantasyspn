@@ -70,4 +70,12 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".post-body strong", "Bold"
     assert_select ".post-body script", false
   end
+
+  test "a post's page shows score blocks as scoreboards and bold lines as headings" do
+    posts(:published).update!(content: "```score\nAlpha | 6-0 | 738\nBravo | 5-1 | 718\n```\n\nAlpha held on.\n\n**Power Poll**\n\n1. Alpha")
+    get post_path(posts(:published))
+
+    assert_select "table.scoreboard tr.scoreboard-winner td.scoreboard-score", "738"
+    assert_select ".post-body h2", "Power Poll"
+  end
 end

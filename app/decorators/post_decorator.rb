@@ -6,7 +6,14 @@ class PostDecorator < Draper::Decorator
   delegate_all
 
   def content_html
-    html = Redcarpet::Markdown.new(Redcarpet::Render::HTML.new).render(content.to_s)
-    SANITIZER.new.sanitize(html, tags: ALLOWED_TAGS, attributes: ALLOWED_ATTRIBUTES).html_safe
+    SANITIZER.new.sanitize(PostMarkdown.render(content), tags: ALLOWED_TAGS, attributes: ALLOWED_ATTRIBUTES).html_safe
+  end
+
+  def content_text
+    PostMarkdown.plain_text(content)
+  end
+
+  def dateline
+    published_at&.in_time_zone&.strftime("%b %-d, %Y")
   end
 end
