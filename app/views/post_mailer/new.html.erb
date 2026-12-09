@@ -1,9 +1,24 @@
-<article class="post">
-  <h1><%= @post.title %></h1>
-  <% if @post.header_image.attached? %>
-    <%= image_tag @post.header_image.variant(resize_to_limit: [750, 450]), class: "post-header-image" %>
-  <% end %>
-  <section class="post-body">
-    <%= @post.content_html %>
-  </section>
-</article>
+<tr>
+  <td class="masthead">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td class="masthead-league"><%= League.current.name %></td>
+        <td class="masthead-issue" align="right">
+          <% if @post.season %><span class="masthead-season"><%= @post.season.name %></span><br><% end %>
+          <%= @post.dateline %>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
+<tr>
+  <td class="post">
+    <h1><%= @post.title %></h1>
+    <% if @post.header_image.attached? %>
+      <%= image_tag @post.header_image.variant(resize_to_limit: [1200, 720]), class: "post-header-image", width: 520, alt: "" %>
+    <% end %>
+    <div class="post-body">
+      <%= @post.content_html %>
+    </div>
+  </td>
+</tr>

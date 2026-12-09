@@ -62,4 +62,35 @@ class PostMailerTest < ActionMailer::TestCase
     assert_includes email.html_part.body.to_s, "Owners get an unsubscribe link here."
     assert_not_includes email.html_part.body.to_s, "/subscriptions/"
   end
+
+  test "scoreboard classes survive sanitizing" do
+    post = Post.new(content: "```score\nAlpha | 700\nBravo | 650\n```\n")
+
+    assert_includes post.decorate.content_html, %(<table class="scoreboard">)
+  end
+
+  test "the email opens with the league, season and publish date" do
+    post = posts(:published)
+    html = PostMailer.with(post: post, owner: owners(:alice)).new.html_part.body.to_s
+
+    assert_includes html, "NBANHBL"
+    assert_includes html, post.season.name
+    assert_includes html, post.published_at.in_time_zone.strftime("%b %-d, %Y")
+    assert_includes html, %(href="http://localhost:3000/posts/#{post.id}")
+  end
+
+  test "a draft's test copy has no link to the site's copy" do
+    html = PostMailer.with(post: posts(:draft), administrator: administrators(:commish)).test_copy.html_part.body.to_s
+
+    assert_not_includes html, "Read on the site"
+    assert_includes html, "Back issues"
+  end
+
+  test "score blocks show as scoreboards, and as lines in the plain text" do
+    post = Post.new(title: "Week 7", season: seasons(:this_season), content: "```score\nAlpha | 6-0 | 738\nBravo | 5-1 | 718\n```\n\nAlpha held on.")
+    email = PostMailer.with(post: post, owner: owners(:alice)).new
+
+    assert_includes email.html_part.body.to_s, "scoreboard-winner"
+    assert_includes email.text_part.body.to_s, "Alpha (6-0) 738\nBravo (5-1) 718"
+  end
 end

@@ -2,19 +2,35 @@
 <html>
   <head>
     <meta content="text/html; charset=UTF-8" http-equiv="Content-Type">
-    <%= stylesheet_link_tag "base", "posts", "mailer" %>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%= stylesheet_link_tag "mailer" %>
   </head>
   <body>
-    <div class="content">
-      <%= yield %>
-      <hr />
-      <p class="disclaimer">
-        <% if @unsubscribe_url %>
-          Don't want these emails? <%= link_to "Unsubscribe", @unsubscribe_url %>.
-        <% else %>
-          Owners get an unsubscribe link here.
-        <% end %>
-      </p>
-    </div>
+    <table class="wrapper" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table class="email" role="presentation" width="600" cellpadding="0" cellspacing="0">
+            <%= yield %>
+            <tr>
+              <td class="footer">
+                <p>
+                  <% if @post&.persisted? && @post.published_at&.past? %>
+                    <%= link_to "Read on the site", post_url(@post) %> &nbsp;·&nbsp;
+                  <% end %>
+                  <%= link_to "Back issues", root_url %>
+                </p>
+                <p>
+                  <% if @unsubscribe_url %>
+                    Don't want these emails? <%= link_to "Unsubscribe", @unsubscribe_url %>.
+                  <% else %>
+                    Owners get an unsubscribe link here.
+                  <% end %>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
