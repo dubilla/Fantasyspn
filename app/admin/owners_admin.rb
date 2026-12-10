@@ -29,7 +29,15 @@ Trestle.resource(:owners) do
     email_field :email, help: "Posts are emailed here."
     text_field :name
     text_field :team_name, label: "Team"
-    if owner.persisted? && !owner.subscribed?
+    if owner.persisted? && owner.subscribed?
+      form_group :subscription, label: "Emails" do
+        safe_join([
+          content_tag(:p, "Posts are emailed to this owner.", class: "mb-2"),
+          link_to("Unsubscribe", trestle.unsubscribe_owners_admin_path(owner), class: "btn btn-outline-danger btn-sm",
+            data: { turbo_method: :post, turbo_frame: "_top", turbo_confirm: "Stop emailing posts to #{owner.email}? Only do this if they asked." })
+        ])
+      end
+    elsif owner.persisted?
       form_group :subscription, label: "Emails" do
         safe_join([
           content_tag(:p, "Unsubscribed #{owner.unsubscribed_at.to_fs(:email_sent)}. Posts aren't emailed to this owner.", class: "mb-2"),
@@ -45,6 +53,13 @@ Trestle.resource(:owners) do
   end
 
   controller do
+    def unsubscribe
+      load_instance
+      instance.unsubscribe!
+      flash[:message] = flash_message("unsubscribe.success", title: "Unsubscribed", message: "Posts won't be emailed to #{instance.email}.")
+      redirect_to admin.instance_path(instance)
+    end
+
     def resubscribe
       load_instance
       instance.resubscribe!
@@ -54,6 +69,7 @@ Trestle.resource(:owners) do
   end
 
   routes do
+    post :unsubscribe, on: :member
     post :resubscribe, on: :member
   end
 end

@@ -514,6 +514,37 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_select "a", { text: "Resubscribe", count: 0 }
   end
 
+  test "commissioner unsubscribes an owner who asked by email" do
+    sign_in
+    get "/admin/owners/#{owners(:bob).id}"
+    assert_select "a[data-turbo-method=post][data-turbo-confirm=?]", "Stop emailing posts to bob@example.com? Only do this if they asked.", "Unsubscribe"
+    assert_select "a", { text: "Resubscribe", count: 0 }
+
+    post "/admin/owners/#{owners(:bob).id}/unsubscribe"
+    follow_redirect!
+
+    assert_not owners(:bob).reload.subscribed?
+    assert_includes response.body, "Posts won&#39;t be emailed to bob@example.com."
+    assert_select "a", { text: "Unsubscribe", count: 0 }
+    assert_select "a", "Resubscribe"
+
+    get "/admin/owners"
+    assert_select "td", /Unsubscribed #{Date.current.to_fs(:short_date)}/
+
+    post "/admin/posts/#{posts(:published).id}/email"
+    recipients = ActionMailer::Base.deliveries.flat_map(&:to)
+    assert_includes recipients, "alice@example.com"
+    assert_not_includes recipients, "bob@example.com"
+  end
+
+  test "new owner form offers neither unsubscribe nor resubscribe" do
+    sign_in
+    get "/admin/owners/new"
+
+    assert_select "a", { text: "Unsubscribe", count: 0 }
+    assert_select "a", { text: "Resubscribe", count: 0 }
+  end
+
   test "emailing when every owner has unsubscribed says so" do
     Owner.find_each(&:unsubscribe!)
     sign_in
