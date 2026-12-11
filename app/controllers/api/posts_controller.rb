@@ -12,6 +12,11 @@ module Api
     end
 
     def create
+      unless facts_param.nil? || facts_param.is_a?(ActionController::Parameters)
+        render json: { errors: ["Facts must be an object"] }, status: :unprocessable_content
+        return
+      end
+
       season = Season.current
       unless season
         render json: { errors: ["Add a season before sending drafts"] }, status: :unprocessable_content
@@ -24,7 +29,7 @@ module Api
         return
       end
 
-      post = season.posts.new(post_params.merge(published_at: nil, drafted_by_agent: true))
+      post = season.posts.new(post_params.merge(facts: facts, published_at: nil, drafted_by_agent: true))
       unless post.save
         render json: { errors: post.errors.full_messages }, status: :unprocessable_content
         return
@@ -38,6 +43,23 @@ module Api
 
     def post_params
       @post_params ||= params.expect(post: [:title, :content]).to_h.transform_values { |value| value.to_s.delete("\u0000") }.with_indifferent_access
+    end
+
+    def facts_param
+      params[:post].is_a?(ActionController::Parameters) ? params[:post][:facts] : nil
+    end
+
+    def facts
+      facts_param && without_nulls(facts_param.to_unsafe_h)
+    end
+
+    def without_nulls(value)
+      case value
+      when Hash then value.to_h { |key, item| [without_nulls(key), without_nulls(item)] }
+      when Array then value.map { |item| without_nulls(item) }
+      when String then value.delete("\u0000")
+      else value
+      end
     end
 
     def admin_url(post)

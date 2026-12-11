@@ -1,0 +1,16 @@
+<% scalars, sections = facts.partition { |_, value| facts_scalar?(value) } %>
+<details class="facts-sheet card" open>
+  <summary class="card-header">Facts sheet</summary>
+  <div class="card-body">
+    <p class="text-muted small">What the agent drafted from. Owners don't see this.</p>
+    <% if scalars.any? %>
+      <%= facts_value(scalars.to_h) %>
+    <% end %>
+    <% sections.each do |key, value| %>
+      <details class="facts-section" open>
+        <summary><%= facts_label(key) %></summary>
+        <%= facts_value(value) %>
+      </details>
+    <% end %>
+  </div>
+</details>

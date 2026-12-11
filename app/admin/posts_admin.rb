@@ -73,7 +73,14 @@ Trestle.resource(:posts) do
           ])
         end
       end
-      editor :content
+      if post.facts.present?
+        row do
+          col(lg: 8) { editor :content }
+          col(lg: 4) { render "admin/posts/facts", facts: post.facts }
+        end
+      else
+        editor :content
+      end
       form_group :image do
         concat image_tag(Rails.application.routes.url_helpers.rails_blob_path(instance.header_image, only_path: true)) if instance.header_image.attached?
         raw_file_field :header_image

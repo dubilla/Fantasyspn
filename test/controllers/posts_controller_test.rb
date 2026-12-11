@@ -27,6 +27,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".season-empty", "No posts yet."
   end
 
+  test "the facts sheet isn't shown to owners" do
+    posts(:published).update!(facts: { "high_scorer" => { "team" => "Facts Only Team" } })
+
+    get post_path(posts(:published))
+
+    assert_response :success
+    assert_not_includes response.body, "Facts Only Team"
+  end
+
   test "show resizes the header image to fit the page" do
     post = posts(:published)
     post.header_image.attach(io: file_fixture("header.png").open, filename: "header.png", content_type: "image/png")

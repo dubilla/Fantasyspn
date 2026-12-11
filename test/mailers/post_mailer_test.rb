@@ -11,6 +11,15 @@ class PostMailerTest < ActionMailer::TestCase
     assert_includes email.html_part.body.to_s, "Three trades went through."
   end
 
+  test "the facts sheet isn't emailed" do
+    posts(:published).update!(facts: { "high_scorer" => { "team" => "Facts Only Team" } })
+
+    email = PostMailer.with(post: posts(:published), owner: owners(:alice)).new
+
+    assert_not_includes email.html_part.body.to_s, "Facts Only Team"
+    assert_not_includes email.text_part.body.to_s, "Facts Only Team"
+  end
+
   test "the subject uses the league's name" do
     leagues(:nbanhbl).update!(name: "Dynasty League")
     email = PostMailer.with(post: posts(:published), owner: owners(:alice)).new
