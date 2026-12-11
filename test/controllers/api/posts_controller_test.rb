@@ -133,6 +133,59 @@ class Api::PostsControllerTest < ActionDispatch::IntegrationTest
     assert_nil post.sent_at
   end
 
+  test "the facts sheet is saved with the draft" do
+    facts = { "week" => 7, "matchups" => [{ "winner" => "Alpha", "margin" => 12.5, "away" => { "team" => "Alpha", "score" => 738 } }], "pickups" => [] }
+
+    create_draft(facts: facts)
+
+    assert_response :created
+    assert_equal facts, Post.find(response.parsed_body["id"]).facts
+  end
+
+  test "a draft without facts has none" do
+    create_draft
+
+    assert_response :created
+    assert_nil Post.find(response.parsed_body["id"]).facts
+  end
+
+  test "facts that aren't an object are refused" do
+    ["a string", [1, 2], 7].each do |facts|
+      assert_no_difference -> { Post.count } do
+        create_draft(facts: facts)
+      end
+
+      assert_response :unprocessable_content
+      assert_equal ["Facts must be an object"], response.parsed_body["errors"]
+    end
+  end
+
+  test "sending the same draft again keeps the first facts sheet" do
+    create_draft(facts: { "week" => 7 })
+    first_id = response.parsed_body["id"]
+
+    create_draft(facts: { "week" => 8 })
+
+    assert_response :ok
+    assert_equal first_id, response.parsed_body["id"]
+    assert_equal({ "week" => 7 }, Post.find(first_id).facts)
+  end
+
+  test "null bytes are stripped from facts" do
+    create_draft(facts: { "high_scorer" => { "team" => "Alpha\u0000" } })
+
+    assert_response :created
+    assert_equal({ "high_scorer" => { "team" => "Alpha" } }, Post.find(response.parsed_body["id"]).facts)
+  end
+
+  test "listing posts leaves out the facts sheet" do
+    posts(:published).update!(facts: { "week" => 7 })
+
+    get api_posts_path, headers: { "Authorization" => "Bearer #{TOKEN}" }
+
+    assert response.parsed_body.none? { |post| post.key?("facts") }
+  end
+
   test "null bytes are stripped" do
     create_draft(title: "Period 7\u0000 Wrapup")
 

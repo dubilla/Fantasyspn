@@ -103,7 +103,7 @@ def run(options, today)
   log "Draft saved to #{File.join(dir, 'draft.md')}"
   return nil if options[:dry_run]
 
-  result = drafts_api.create(title: "Week #{week} Wrapup", content: draft)
+  result = drafts_api.create(title: "Week #{week} Wrapup", content: draft, facts: facts)
   File.write(File.join(dir, "posted.json"), JSON.pretty_generate(result))
   log "#{result['duplicate'] ? 'Already drafted, left as is' : 'Posted'}: #{result['admin_url']}"
   nil

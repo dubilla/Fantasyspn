@@ -1,0 +1,57 @@
+.facts-sheet {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  font-size: 0.875rem;
+}
+
+.facts-sheet summary {
+  cursor: pointer;
+}
+
+.facts-sheet > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+}
+
+.facts-section {
+  margin-bottom: 1rem;
+}
+
+.facts-section > summary {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.facts-pairs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.125rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.facts-pairs dt {
+  font-weight: normal;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.facts-pairs dd {
+  margin: 0;
+}
+
+.facts-items {
+  padding-left: 1.25rem;
+}
+
+.facts-items > li + li {
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.facts-table {
+  white-space: nowrap;
+}

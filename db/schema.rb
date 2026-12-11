@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_175345) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_034502) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_175345) do
     t.bigint "season_id", null: false
     t.boolean "email_owners", default: true, null: false
     t.boolean "drafted_by_agent", default: false, null: false
+    t.jsonb "facts"
     t.index ["published_at"], name: "index_posts_on_published_at"
     t.index ["season_id"], name: "index_posts_on_season_id"
   end

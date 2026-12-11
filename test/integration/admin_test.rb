@@ -42,6 +42,55 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Agent draft"
   end
 
+  test "an agent draft shows its facts sheet beside the editor" do
+    posts(:agent_draft).update!(facts: {
+      "week" => 6,
+      "matchups" => [{ "away" => { "team" => "Beam Us Up, Scottie", "score" => 738.5, "top_players" => [{ "player" => "Nikola Jokic", "points" => 212 }] },
+                       "home" => { "team" => "Hamden", "score" => 690 }, "winner" => "Beam Us Up, Scottie", "margin" => 48.5 }],
+      "bench_points" => [{ "team" => "Hamden", "points" => 61.5 }],
+      "pickups" => [],
+      "new_key" => { "notes" => ["first", "second"] }
+    })
+    sign_in
+
+    get "/admin/posts/#{posts(:agent_draft).id}"
+
+    assert_select ".row .facts-sheet" do
+      assert_select "summary", text: "Facts sheet"
+      assert_select "dt", text: "Week"
+      assert_select "dd", text: "6"
+      assert_select ".facts-section > summary", text: "Matchups"
+      assert_select "dd", text: "738.5"
+      assert_select "summary", text: "Top players (1)"
+      assert_select "td", text: "Nikola Jokic"
+      assert_select ".facts-section > summary", text: "Bench points"
+      assert_select "th", text: "Points"
+      assert_select "td", text: "61.5"
+      assert_select ".facts-section", text: /Pickups\s*None/
+      assert_select "dd", text: "first, second"
+    end
+    assert_select "textarea[name='post[content]']"
+  end
+
+  test "posts without facts show no facts sheet" do
+    sign_in
+
+    get "/admin/posts/#{posts(:agent_draft).id}"
+
+    assert_select ".facts-sheet", count: 0
+    assert_select "textarea[name='post[content]']"
+  end
+
+  test "saving a post from the admin keeps its facts sheet" do
+    posts(:agent_draft).update!(facts: { "week" => 6 })
+    sign_in
+
+    patch "/admin/posts/#{posts(:agent_draft).id}", params: { post: { title: "Week 6 Wrapup", content: "Edited.", facts: { "week" => 9 } } }
+
+    assert_equal "Edited.", posts(:agent_draft).reload.content
+    assert_equal({ "week" => 6 }, posts(:agent_draft).facts)
+  end
+
   test "commissioner edits the league's wrapup guide" do
     sign_in
     get "/admin/league"

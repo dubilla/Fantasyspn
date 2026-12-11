@@ -26,9 +26,9 @@ module Wrapup
       send_request(Net::HTTP::Get.new(uri, headers))
     end
 
-    def create(title:, content:)
+    def create(title:, content:, facts: nil)
       request = Net::HTTP::Post.new(URI.join(@url, "/api/posts"), headers.merge("Content-Type" => "application/json"))
-      request.body = JSON.generate(post: { title: title, content: content })
+      request.body = JSON.generate(post: { title: title, content: content, facts: facts }.compact)
       send_request(request)
     end
 
