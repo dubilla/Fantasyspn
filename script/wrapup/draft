@@ -8,7 +8,9 @@
 #   script/wrapup/draft --scheduled     Mondays only: wait up to 3 hours for last week to be final, retrying failures,
 #                                       and email the commissioner if a finished week can't be drafted
 #
-# The league's guide comes from the admin, through the drafts API.
+# The league's guide comes from the admin (GET /api/league), and example wrapups from the league's
+# published posts (GET /api/posts), both through the drafts API. With no published posts, examples
+# come from the .rtf files in WRAPUP_EXAMPLES_DIR instead.
 # Reads ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID, DRAFTS_API_URL, DRAFTS_API_TOKEN, LLM_COMMAND and
 # WRAPUP_EXAMPLES_DIR from the environment or the repo's .env.
 
@@ -29,6 +31,9 @@ def log(message) = puts("[#{Time.now.strftime('%F %T')}] #{message}")
 def season(today) = ENV.fetch("ESPN_SEASON") { today.month >= 7 ? today.year + 1 : today.year }.to_i
 
 def examples(week)
+  posts = Wrapup.example_posts(drafts_api.posts)
+  return posts unless posts.empty?
+
   dir = ENV["WRAPUP_EXAMPLES_DIR"].to_s
   return [] if dir.empty? || !Dir.exist?(dir)
 

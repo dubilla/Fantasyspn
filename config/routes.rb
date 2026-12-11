@@ -8,7 +8,7 @@ Rails.application.routes.draw do
   resources :csp_reports, only: [:create]
 
   namespace :api do
-    resources :posts, only: [:create]
+    resources :posts, only: [:index, :create]
     resources :drafting_failures, only: [:create]
     resource :league, only: [:show, :update]
   end
