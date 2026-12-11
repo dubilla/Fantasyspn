@@ -20,6 +20,12 @@ module Wrapup
       send_request(request)
     end
 
+    def posts(limit: 10)
+      uri = URI.join(@url, "/api/posts")
+      uri.query = URI.encode_www_form(limit: limit)
+      send_request(Net::HTTP::Get.new(uri, headers))
+    end
+
     def create(title:, content:)
       request = Net::HTTP::Post.new(URI.join(@url, "/api/posts"), headers.merge("Content-Type" => "application/json"))
       request.body = JSON.generate(post: { title: title, content: content })

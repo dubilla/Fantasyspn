@@ -18,6 +18,38 @@ class Api::PostsControllerTest < ActionDispatch::IntegrationTest
     ActionMailer::Base.default_url_options = @original_url_options
   end
 
+  test "lists published posts newest first, without drafts or scheduled posts" do
+    get api_posts_path, headers: { "Authorization" => "Bearer #{TOKEN}" }
+
+    assert_response :success
+    assert_equal [posts(:published), posts(:sent), posts(:last_season_finale)].map(&:id), response.parsed_body.map { |post| post["id"] }
+    first = response.parsed_body.first
+    assert_equal "Trade Deadline Recap", first["title"]
+    assert_equal "Three trades went through.", first["content"]
+    assert_equal "2025–26", first["season"]
+    assert_equal posts(:published).published_at.to_i, Time.iso8601(first["published_at"]).to_i
+  end
+
+  test "honors a limit" do
+    get api_posts_path, params: { limit: 2 }, headers: { "Authorization" => "Bearer #{TOKEN}" }
+
+    assert_equal [posts(:published), posts(:sent)].map(&:id), response.parsed_body.map { |post| post["id"] }
+  end
+
+  test "caps the limit" do
+    51.times { |i| seasons(:this_season).posts.create!(title: "Week #{i} Wrapup", content: "Recap.", published_at: (i + 5).days.ago) }
+
+    get api_posts_path, params: { limit: 500 }, headers: { "Authorization" => "Bearer #{TOKEN}" }
+
+    assert_equal Api::PostsController::MAX_LIMIT, response.parsed_body.size
+  end
+
+  test "listing posts rejects a missing token" do
+    get api_posts_path
+
+    assert_response :unauthorized
+  end
+
   test "a draft lands unpublished in the current season, marked as drafted by an agent" do
     assert_difference -> { seasons(:this_season).posts.count } do
       create_draft

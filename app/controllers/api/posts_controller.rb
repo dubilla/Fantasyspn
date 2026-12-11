@@ -1,5 +1,16 @@
 module Api
   class PostsController < BaseController
+    DEFAULT_LIMIT = 10
+    MAX_LIMIT = 50
+
+    def index
+      limit = params[:limit].present? ? params[:limit].to_i.clamp(1, MAX_LIMIT) : DEFAULT_LIMIT
+      posts = Post.published.includes(:season).order(published_at: :desc, id: :desc).limit(limit)
+      render json: posts.map { |post|
+        { id: post.id, title: post.title, content: post.content, published_at: post.published_at.iso8601, season: post.season.name }
+      }
+    end
+
     def create
       season = Season.current
       unless season

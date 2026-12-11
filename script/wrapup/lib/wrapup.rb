@@ -46,6 +46,12 @@ module Wrapup
     !latest.nil? && !last.nil? && latest - last == 1
   end
 
+  # The league's recent posts to learn its voice from: weekly wrapups first, newest first.
+  def self.example_posts(posts, count: 3)
+    wrapups, others = posts.sort_by { |post| post["published_at"].to_s }.reverse.partition { |post| post["title"].to_s.match?(/\bweek \d+ wrapup\b/i) }
+    (wrapups + others).first(count).map { |post| [post["title"].to_s, post["content"].to_s] }
+  end
+
   def self.number(value)
     rounded = value.to_f.round(1)
     rounded == rounded.to_i ? rounded.to_i : rounded

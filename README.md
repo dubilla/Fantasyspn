@@ -59,5 +59,6 @@ pm2 start script/wrapup/ecosystem.config.js && pm2 save
 Requests send `Authorization: Bearer $DRAFTS_API_TOKEN`.
 
 - `GET /api/league` and `PATCH /api/league`: read and replace the wrapup guide
+- `GET /api/posts`: the league's recent published posts, newest first (`?limit=`, default 10, up to 50); the drafting script learns the league's voice from them
 - `POST /api/posts`: save a draft post and email the commissioner a link to it
 - `POST /api/drafting_failures`: email the commissioner why this week's wrapup couldn't be drafted
